@@ -14,3 +14,9 @@ setopt INC_APPEND_HISTORY
 # Makes path a unique array preventing duplicates
 typeset -U path
 typeset -U fpath
+
+# User-managed completion functions
+fpath=(~/.zsh/completions $fpath)
+
+# bun's installer drops its completion in ~/.bun; compinit autoloads _bun from here
+fpath+=$HOME/.bun
