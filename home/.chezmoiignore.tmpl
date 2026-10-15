@@ -1,3 +1,6 @@
 {{ if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/darwin/**
 {{ end }}
+
+# Finder litter inside managed trees; exact externals must not delete it
+**/.DS_Store
