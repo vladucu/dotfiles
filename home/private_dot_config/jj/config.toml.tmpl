@@ -93,8 +93,7 @@ diff-editor = "scm-diff-editor"
 default-command = "log"
 # Treat revset string patterns as globs by default; avoids future warnings.
 revsets-use-glob-by-default = true
-# jj's in-process pager (fast). hunk's interactive TTY startup was ~5s/command; use `jj diff | hunk pager` for diff review.
-pager = ":builtin"
+pager = ["hunk", "pager"]
 diff-formatter = ":git"
 
 [merge-tools.scm-diff-editor]
