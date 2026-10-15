@@ -1,0 +1,2 @@
+# Show agent notes from the start (otherwise hidden until `a` is pressed)
+agent_notes = true
