@@ -9,7 +9,8 @@
 [core]
     editor = vim
     excludesfile = ~/.config/git/ignore
-    pager = delta
+    pager = hunk pager
+    # pager = delta
     whitespace = trailing-space,space-before-tab
 
 {{- $deltaThemes := dict "dracula" "Dracula" "one-half-dark" "OneHalfDark" "snazzy" "Sublime Snazzy" "catppuccin-mocha" "Catppuccin Mocha" }}
@@ -50,3 +51,9 @@
 	required = true
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f
+[credential "https://github.com"]
+	helper =
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/opt/homebrew/bin/gh auth git-credential
