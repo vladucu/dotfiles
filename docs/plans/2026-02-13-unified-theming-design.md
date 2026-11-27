@@ -21,7 +21,9 @@ Tools: **Ghostty, delta (git pager), bat, fzf**
 | `snazzy` | `Snazzy` | `Sublime Snazzy` | custom `--color` |
 | `catppuccin-mocha` | `Catppuccin Mocha` | `Catppuccin Mocha` | custom `--color` |
 
-**Default:** `dracula` (bat already uses it, FZF Dracula colors already exist in zshrc)
+**Default:** `catppuccin-mocha`. The plan first chose `dracula`, because bat
+and fzf already used it; `home/.chezmoi.toml.tmpl` now defaults to
+`catppuccin-mocha`.
 
 ### Iteration 2 (future)
 
@@ -35,11 +37,11 @@ Tools: **Ghostty, delta (git pager), bat, fzf**
 **File:** `home/.chezmoi.toml.tmpl`
 
 Add `theme` to the data section with an interactive prompt offering the four
-options. Default: `dracula`.
+options. Default: `catppuccin-mocha`.
 
 ```toml
 [data]
-theme = "dracula"
+theme = "catppuccin-mocha"
 ```
 
 ### 2. Ghostty config
@@ -119,8 +121,6 @@ keybindings) that are currently commented out.
 
 ## Not In Scope
 
-- **Kitty / Alacritty** — use hardcoded hex colors, not theme names. Would need
-  maintaining 4 × 30-line color palettes. Not worth it since Ghostty is primary.
 - **Neovim / tmux** — deferred to iteration 2.
 - **Theme switching mechanism** — changing theme requires `chezmoi init` to
   re-prompt or manual edit of `~/.config/chezmoi/chezmoi.toml`. This is fine
