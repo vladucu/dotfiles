@@ -1,18 +1,8 @@
 #!/usr/bin/env zsh
 
-# Use vi keybindings
-set -o vi
+# Use vi keybindings. Options belong in init.zsh: zsh-defer restores every
+# option a deferred file sets.
 bindkey -v
-
-# Docs https://zsh.sourceforge.io/Doc/Release/Options.html
-setopt NO_BEEP
-
-# Move cursor to end of word if a full completion is inserted.
-setopt ALWAYS_TO_END
-# Case-insensitive globbing (used in pathname expansion)
-unsetopt CASE_GLOB
-# Don't beep on ambiguous completions.
-setopt NO_LIST_BEEP
 
 # Case-insesitive matching or partial word matching
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' '+r:|?=**'

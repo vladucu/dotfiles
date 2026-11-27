@@ -35,6 +35,16 @@ setopt HIST_FIND_NO_DUPS
 # Don't write duplicate entries in the history file.
 setopt HIST_SAVE_NO_DUPS
 
+# Line editing and globbing. Set here, not in a deferred file: zsh-defer runs
+# each file under `emulate -L zsh`, which restores every option it set.
+setopt NO_BEEP
+# Move cursor to end of word if a full completion is inserted.
+setopt ALWAYS_TO_END
+# Case-insensitive globbing (used in pathname expansion)
+unsetopt CASE_GLOB
+# Don't beep on ambiguous completions.
+setopt NO_LIST_BEEP
+
 # Makes path a unique array preventing duplicates
 typeset -U path
 typeset -U fpath
