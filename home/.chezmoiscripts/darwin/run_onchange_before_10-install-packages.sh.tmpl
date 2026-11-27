@@ -1,31 +1,34 @@
 #!/bin/bash
-# Install common macOS packages
+# Install macOS packages from .chezmoidata/packages.yaml with mise bootstrap.
+# Reruns when the package list changes, because the list is rendered below.
 set -eufo pipefail
 
 {{ template "utils" }}
 
-title "[10 - macOS - Homebew packages]"
+title "[10 - macOS - Packages]"
 
-{{- $brew := or (lookPath "/opt/homebrew/bin/brew") (lookPath "/usr/local/bin/brew") }}
+# Resolved at run time: on a new Mac, script 01 installs Homebrew after this
+# template has rendered.
+brew=/opt/homebrew/bin/brew
+[ -x "$brew" ] || brew=/usr/local/bin/brew
 
-{{ $brew }} bundle --file=/dev/stdin <<EOF
-{{ range (.packages.darwin.taps | sortAlpha | uniq) -}}
-tap {{ . | quote }}
-{{ end -}}
+mise="$(dirname "$brew")/mise"
+if [ ! -x "$mise" ]; then
+  "$brew" install mise
+fi
 
-{{ range (.packages.darwin.brews | sortAlpha | uniq) -}}
-brew {{ . | quote }}
-{{ end -}}
-
-{{ range (.packages.darwin.casks | sortAlpha | uniq) -}}
-cask {{ . | quote }}
-{{ end -}}
-
-{{- if .packages.darwin.mas }}
-{{ range .packages.darwin.mas -}}
-mas {{ .name | quote }}, id: {{ .id }}
-{{ end -}}
-{{- end }}
+# This script runs before chezmoi writes ~/.config/mise, so apply the list from
+# its own config dir instead of the deployed conf.d file.
+config_dir="$(mktemp -d)"
+trap 'rm -rf "$config_dir"' EXIT
+cat >"$config_dir/config.toml" <<'EOF'
+{{ template "bootstrap-packages.toml" . }}
 EOF
 
-success "Homebew packages install successful!"
+# A package that fails (a mas app before App Store sign-in, a broken cask)
+# must not stop the apply. mise still installs every other package.
+if MISE_CONFIG_DIR="$config_dir" "$mise" -C "$config_dir" bootstrap packages apply --yes; then
+  success "Packages install successful!"
+else
+  warn "Some packages failed. Check with: mise bootstrap packages status"
+fi

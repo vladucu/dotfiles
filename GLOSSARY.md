@@ -49,7 +49,7 @@ The one colour scheme name in **Machine data** that Ghostty, delta, bat and fzf 
 _Avoid_: colorscheme, palette
 
 **Package list**:
-The curated list of Homebrew taps, formulae, casks and App Store apps that **Install scripts** install.
+The curated list of Homebrew formulae, casks and App Store apps in `packages.yaml`, which an **Install script** installs with `mise bootstrap`.
 _Avoid_: Brewfile
 
 **Brewfile snapshot**:

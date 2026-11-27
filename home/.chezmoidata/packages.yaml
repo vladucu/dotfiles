@@ -1,10 +1,11 @@
 # Curated package list for automated installation via chezmoi
 # Note: Brewfile (root) is a separate backup/reference from `brew bundle dump`
 #       This file is the source of truth for automated installation
+# Rendered into `[bootstrap.packages]` for `mise bootstrap` (see
+# .chezmoitemplates/bootstrap-packages.toml). mise resolves no aliases: use
+# canonical Homebrew names, and owner/tap/name for third-party taps.
 packages:
   darwin:
-    taps:
-      - "koekeishiya/formulae"
     brews:
       - "ast-grep"
       - "awk"
@@ -23,11 +24,11 @@ packages:
       - "ghq"
       - "git-delta"
       - "git"
-      - "gpg"
+      - "gnupg"
       - "helm"
       - "jj"
       - "jq"
-      - "kubectl"
+      - "kubernetes-cli"
       - "kubergrunt"
       - "lazygit"
       - "less"
@@ -39,30 +40,29 @@ packages:
       - "ncurses"
       - "neovim"
       - "pinentry-mac"
-      - "postgresql"
+      - "postgresql@18"
       - "reattach-to-user-namespace"
       - "ripgrep"
       - "sheldon"
       - "shellcheck"
       - "terminal-notifier"
-      - "skhd"
+      - "asmvik/formulae/skhd"
       # - "thefuck"
       - "tig"
       - "tmux"
       - "tmuxinator"
       - "tree-sitter"
-      - "vault"
+      - "hashicorp/tap/vault"
       - "wget"
-      - "yabai"
+      - "asmvik/formulae/yabai"
       - "zoxide"
       - "zsh"
     casks:
       - "1password@beta"
       - "1password-cli@beta"
-      - "aerospace"
+      - "nikitabobko/tap/aerospace"
       - "adobe-acrobat-reader"
       - "appcleaner"
-      - "arc"
       - "aws-vault-binary"
       - "brave-browser"
       - "coscreen"
@@ -73,21 +73,17 @@ packages:
       - "font-hack-nerd-font"
       - "google-chrome"
       - "hammerspoon"
-      - "hiddenbar"
       - "iina"
       - "karabiner-elements"
       - "keybase"
       - "keyboard-maestro"
       - "kitty"
-      - "loom"
       - "ngrok"
       - "numi"
       - "obsidian"
       - "postico"
       - "raycast"
-      - "signal"
       - "slack"
-      - "spideroakone"
       - "spotify"
       - "telegram"
       - "todoist-app"
@@ -99,11 +95,8 @@ packages:
       - { name: "Amphetamine", id: 937984704 }
       - { name: "Expenses", id: 1492055171 }
       - { name: "Furtherance", id: 1659277200 }
-      - { name: "GarageBand", id: 682658836 }
       - { name: "Keynote", id: 409183694 }
-      - { name: "NordVPN", id: 905953485 }
       - { name: "Numbers", id: 409203825 }
       - { name: "O3", id: 1421086700 }
       - { name: "Pages", id: 409201541 }
-      - { name: "Perplexity", id: 6714467650 }
       - { name: "Tailscale", id: 1475387142 }

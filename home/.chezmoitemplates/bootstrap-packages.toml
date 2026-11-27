@@ -1,0 +1,14 @@
+# macOS packages for `mise bootstrap`, rendered from .chezmoidata/packages.yaml.
+# Edit that file, not this one. Check what differs with:
+#   mise bootstrap packages status
+
+[bootstrap.packages]
+{{ range (.packages.darwin.brews | sortAlpha | uniq) -}}
+"brew:{{ . }}" = "latest"
+{{ end -}}
+{{ range (.packages.darwin.casks | sortAlpha | uniq) -}}
+"brew-cask:{{ . }}" = "latest"
+{{ end -}}
+{{ range .packages.darwin.mas -}}
+"mas:{{ .id }}" = "latest" # {{ .name }}
+{{ end -}}

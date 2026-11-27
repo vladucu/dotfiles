@@ -6,7 +6,7 @@ Vlad's macOS dotfiles, managed with [chezmoi](https://chezmoi.io). `.chezmoiroot
 
 - `home/` is the source state. Its file names carry chezmoi attributes: `dot_` becomes a leading `.`, `private_` sets mode 0600 or 0700, `executable_` sets +x, `encrypted_*.asc` is gpg-encrypted, `symlink_` is a symlink whose target is the file's content, and `.tmpl` renders as a Go template. `chezmoi target-path <source file>` and `chezmoi source-path <target>` map between the two.
 - `home/.chezmoiscripts/darwin/` holds the install scripts. `run_onchange_` scripts rerun when their rendered content changes, and `run_once_` scripts run once per machine. The package scripts render `home/.chezmoidata/packages.yaml` into their body, so editing that list reruns the install on the next apply.
-- `home/.chezmoidata/packages.yaml` is the package list the install scripts read. The root `Brewfile` is a `brew bundle dump` kept only for reference.
+- `home/.chezmoidata/packages.yaml` is the package list the install scripts read. `home/.chezmoitemplates/bootstrap-packages.toml` renders it as mise `[bootstrap.packages]`. Script 10 applies that with `mise bootstrap packages apply`, and `~/.config/mise/conf.d/bootstrap-darwin.toml` holds the same render, so `mise bootstrap packages status` shows what is missing. mise resolves no Homebrew aliases, so list canonical names (`gnupg`, not `gpg`) and `owner/tap/name` for third-party taps. The root `Brewfile` is a `brew bundle dump` kept only for reference.
 - `data/karabiner/karabiner.json` lives outside `home/` on purpose. The source makes `~/.config/karabiner/karabiner.json` a symlink to it, so Karabiner's own edits land in the repo.
 
 ## Verify a change
