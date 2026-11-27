@@ -1,6 +1,6 @@
 # Dotfiles
 
-Vlad's macOS dotfiles, managed with [chezmoi](https://chezmoi.io). `.chezmoiroot` makes `home/` the **source state**. Only `home/` reaches `~`, and the rest of the repo root is reference: `docs/`, `data/`, `Brewfile`, `install.sh`, `tmp/`.
+Vlad's macOS dotfiles, managed with [chezmoi](https://chezmoi.io). `.chezmoiroot` makes `home/` the **source state**. Only `home/` reaches `~`, and the rest of the repo root is tooling and reference: `scripts/`, `docs/`, `data/`, `Brewfile`, `install.sh`.
 
 Use the words in [GLOSSARY.md](./GLOSSARY.md): **source state**, **target**, **target state**, **live file**, **drift**.
 
@@ -18,6 +18,10 @@ Use the words in [GLOSSARY.md](./GLOSSARY.md): **source state**, **target**, **t
 
    The step is done when `cat` shows the file you meant and `diff` shows only your change.
 
+4. Run `scripts/verify`. It renders every target into a temp home with a stub `op`, so it reads no secret, then runs shellcheck, `zsh -n`, a parse of each TOML, JSON and YAML file, and gitleaks. The lander runs it too. The step is done when it exits 0.
+
+`diff` and `cat` print a secret target's value: `.npmrc`, `.gemrc`, the ssh keys, and every `encrypted_*` file. Check those with `chezmoi -S "$S" status <target>`, which names drift without printing content.
+
 Name a target on every `cat`, `diff` and `apply --dry-run`. A whole-tree run renders every template, so it reaches the `onepasswordRead` calls. With 1Password locked, `op` waits on a sign-in until it times out, and with it unlocked each read can raise a biometric prompt. The reads are in `home/.chezmoi.toml.tmpl`, `home/private_dot_npmrc.tmpl` and `home/private_dot_ssh/private_readonly_vladucu*`. `chezmoi init` needs 1Password for the first one.
 
 Leave `chezmoi apply` to Vlad. It writes the live home and can run install scripts.
@@ -25,6 +29,8 @@ Leave `chezmoi apply` to Vlad. It writes the live home and can run install scrip
 ## Drift
 
 Vlad often changes a live file first, or an app rewrites its own config. Copy the change into the source state. For a plain file, `chezmoi -S "$S" re-add <target>` copies it. For a `.tmpl` file, edit the template by hand, since `re-add` skips templates. The drift is gone when `chezmoi -S "$S" diff --no-pager <target>` prints nothing.
+
+`scripts/verify --local` lists every drifted target by name and times shell startup. It reads the live home and your gpg key, never 1Password. In a worktree, the Karabiner symlink always shows as drift, because it points at the worktree's `data/` and the live link points at `~/.local/share/chezmoi`.
 
 ## Gotchas
 

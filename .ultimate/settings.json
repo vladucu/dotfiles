@@ -1,6 +1,6 @@
 {
   "lander": {
-    "checks": ["gitleaks git --redact --no-banner ."],
+    "checks": ["scripts/verify"],
     "push": "origin"
   }
 }
