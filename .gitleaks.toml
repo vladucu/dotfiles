@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# The 1Password account ID was public in older commits; it is an identifier,
+# not a credential. Allowlisted so full-history scans stay quiet.
+[[allowlists]]
+description = "1Password account ID in history"
+regexTarget = "line"
+regexes = ['''onepassword_account\s*[=:]\s*"[A-Z0-9]{26}"''']

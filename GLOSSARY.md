@@ -1,6 +1,6 @@
 # Dotfiles
 
-Vlad's macOS machine setup kept as a chezmoi source directory. These are the words for where a config lives, what a machine renders, and how secrets reach it.
+Vlad's macOS machine setup, kept as a chezmoi source state. These are the words for where a config lives, what a machine gets, and how secrets reach it.
 
 ## Language
 
@@ -14,64 +14,64 @@ _Avoid_: repo files, dotfiles dir
 A path in the home directory that the **Source state** manages, named by its home path such as `~/.config/git/config`.
 _Avoid_: destination, output
 
-**Rendered state**:
-What `chezmoi apply` would write to a **Target** on this machine, after templates run with the **Machine data**.
-_Avoid_: target state, expected file
+**Target state**:
+What a **Target** would contain on this machine, the **Source state** rendered with its **Machine data**.
+_Avoid_: rendered state, expected file
 
 **Live file**:
-The file currently at a **Target** in the home directory, whatever wrote it.
-_Avoid_: installed file, local copy
+The file at a **Target** right now, whatever wrote it.
+_Avoid_: destination state, installed file
 
 **Drift**:
-A difference between a **Live file** and its **Rendered state**, usually from editing the live file or an app rewriting its own config.
+A difference between a **Live file** and its **Target state**.
 _Avoid_: out of sync, dirty
 
 **Sync from live**:
-Copying **Drift** back into the **Source state** so the next apply keeps it.
-_Avoid_: re-add, backport
+Copying **Drift** into the **Source state** so the next **Apply** keeps it.
+_Avoid_: backport
 
 **Apply**:
-Writing the **Rendered state** over every **Live file** and running each **Install script** that is due.
+Writing each **Target state** over its **Live file** and running each **Install script** that is due.
 _Avoid_: deploy, install
 
 ### Machine data
 
 **Machine data**:
-The per-machine values chosen at init that every template reads, such as name, email, hostname, the **Theme** and each **Feature tag**.
+The values one machine chose at init that every template reads, such as its name, email, hostname, **Theme** and **Feature tag**s.
 _Avoid_: config, variables
 
 **Feature tag**:
-A boolean in **Machine data** that turns a group of configs on for one machine. `smile` is the only one, and it adds Smile work tooling.
+A yes-or-no value in **Machine data** that turns on a group of configs for one machine. `smile` adds Smile work tooling.
 _Avoid_: flag, profile
 
 **Theme**:
-The one colour scheme name in **Machine data** that Ghostty, delta, bat and fzf all follow.
+The colour scheme name in **Machine data** that the terminal, the git pager, bat and fzf all follow.
 _Avoid_: colorscheme, palette
 
+### Packages
+
 **Package list**:
-The curated list of Homebrew formulae, casks and App Store apps in `packages.yaml`, which an **Install script** installs with `mise bootstrap`.
+The curated Homebrew and App Store list that **Install script**s install from.
 _Avoid_: Brewfile
 
 **Brewfile snapshot**:
-The root `Brewfile`, a dump of what Homebrew had installed at one point, kept for reference and never installed from.
+The root `Brewfile`, a record of what Homebrew once had installed. Nothing installs from it.
 _Avoid_: Brewfile alone, package list
 
-### Scripts
-
 **Install script**:
-A script in the **Source state** that runs during **Apply** to install software or set macOS preferences, either once per machine or whenever its rendered content changes.
+A script in the **Source state** that **Apply** runs to install software or set macOS preferences, once per machine or whenever its content changes.
 _Avoid_: hook, setup script
 
 ### Secrets
 
 **Secret reference**:
-An `op://` path that names a 1Password item field, written in place of a secret's value.
-_Avoid_: secret, token (when the reference is meant)
+An `op://` path naming a 1Password field, written where the secret's value would go.
+_Avoid_: secret, token
 
 **Keychain mirror**:
-The copy of shell secrets in the macOS Keychain, filled from 1Password by `sync-secrets` so a shell starts without calling 1Password.
+The copy of shell secrets in the macOS Keychain, which `sync-secrets` fills from 1Password so a shell starts without calling 1Password.
 _Avoid_: cache, keychain secrets
 
 **Encrypted file**:
-A **Source state** file stored gpg-encrypted to Vlad's key. **Apply** decrypts it.
+A **Source state** file stored gpg-encrypted to Vlad's key, decrypted by **Apply**.
 _Avoid_: secret file, vault

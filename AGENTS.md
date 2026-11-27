@@ -1,46 +1,47 @@
 # Dotfiles
 
-Vlad's macOS dotfiles, managed with [chezmoi](https://chezmoi.io). `.chezmoiroot` names `home/` as the source directory, so only `home/` becomes files in `~`. Everything else at the repo root stays out of the home directory: this file, `docs/`, `data/`, `Brewfile`, `install.sh` and `tmp/`.
+Vlad's macOS dotfiles, managed with [chezmoi](https://chezmoi.io). `.chezmoiroot` makes `home/` the **source state**. Only `home/` reaches `~`, and the rest of the repo root is reference: `docs/`, `data/`, `Brewfile`, `install.sh`, `tmp/`.
 
-## Layout
+Use the words in [GLOSSARY.md](./GLOSSARY.md): **source state**, **target**, **target state**, **live file**, **drift**.
 
-- `home/` is the source state. Its file names carry chezmoi attributes: `dot_` becomes a leading `.`, `private_` sets mode 0600 or 0700, `executable_` sets +x, `encrypted_*.asc` is gpg-encrypted, `symlink_` is a symlink whose target is the file's content, and `.tmpl` renders as a Go template. `chezmoi target-path <source file>` and `chezmoi source-path <target>` map between the two.
-- `home/.chezmoiscripts/darwin/` holds the install scripts. `run_onchange_` scripts rerun when their rendered content changes, and `run_once_` scripts run once per machine. The package scripts render `home/.chezmoidata/packages.yaml` into their body, so editing that list reruns the install on the next apply.
-- `home/.chezmoidata/packages.yaml` is the package list the install scripts read. `home/.chezmoitemplates/bootstrap-packages.toml` renders it as mise `[bootstrap.packages]`. Script 10 applies that with `mise bootstrap packages apply`, and `~/.config/mise/conf.d/bootstrap-darwin.toml` holds the same render, so `mise bootstrap packages status` shows what is missing. mise resolves no Homebrew aliases, so list canonical names (`gnupg`, not `gpg`) and `owner/tap/name` for third-party taps. The root `Brewfile` is a `brew bundle dump` kept only for reference.
-- `data/karabiner/karabiner.json` lives outside `home/` on purpose. The source makes `~/.config/karabiner/karabiner.json` a symlink to it, so Karabiner's own edits land in the repo.
+## Change a target
 
-## Verify a change
+1. Find the source file with `chezmoi -S "$S" source-path <target>`, where `S=$PWD/home`. Pass `-S` on every chezmoi command, so chezmoi reads your checkout and not `~/.local/share/chezmoi`.
+2. Edit the source file. A `.tmpl` file is a Go template. Keep its template logic, and read values from `.chezmoi.toml.tmpl` data such as `.theme` and `.smile`.
+3. Check the result on that one target:
 
-Point chezmoi at the source you are editing. In a worktree, pass it with `-S`, or chezmoi reads `~/.local/share/chezmoi` instead. For a target with no 1Password read, these commands only read and never prompt:
+   ```bash
+   chezmoi -S "$S" cat <target>                    # the target state
+   chezmoi -S "$S" diff --no-pager <target>        # live file (-) against target state (+)
+   chezmoi -S "$S" execute-template '{{ .theme }}' # one template expression
+   ```
 
-```bash
-S=$PWD/home
-chezmoi -S "$S" cat ~/.config/git/config                  # render one target as apply would write it
-chezmoi -S "$S" diff --no-pager ~/.config/ghostty/config  # live file against rendered, one target
-chezmoi -S "$S" apply --dry-run -v ~/.config/git/config   # what apply would do to one target
-chezmoi -S "$S" execute-template '{{ .theme }} {{ .smile }}'  # evaluate template data
-chezmoi -S "$S" managed --include=files                   # list every target path
-```
+   The step is done when `cat` shows the file you meant and `diff` shows only your change.
 
-Name the targets every time. A whole-tree `diff`, `status` or `apply` renders every template, which runs each `onepasswordRead` and decrypts the gpg files. With the 1Password app locked, `op` waits on a sign-in until the call times out. With it unlocked, each read can raise a biometric prompt. These templates call `onepasswordRead`: `home/.chezmoi.toml.tmpl`, `home/private_dot_npmrc.tmpl` and the two `home/private_dot_ssh/private_readonly_vladucu*` keys. The first one reads the GitHub token, so `chezmoi init` needs 1Password too.
+Name a target on every `cat`, `diff` and `apply --dry-run`. A whole-tree run renders every template, so it reaches the `onepasswordRead` calls. With 1Password locked, `op` waits on a sign-in until it times out, and with it unlocked each read can raise a biometric prompt. The reads are in `home/.chezmoi.toml.tmpl`, `home/private_dot_npmrc.tmpl` and `home/private_dot_ssh/private_readonly_vladucu*`. `chezmoi init` needs 1Password for the first one.
 
-Run `chezmoi apply` only when Vlad asks. It writes to the live home and can run install scripts.
-
-## Secrets
-
-A secret lives in 1Password or in a gpg-encrypted `encrypted_*.asc` file. Source files name it by reference, as `onepasswordRead "op://…"`, never by value. Shell secrets go through `home/dot_local/bin/executable_sync-secrets`, which copies them from 1Password into the macOS Keychain, and the shell reads them from the Keychain at startup. To add one, add a row to the script's `SECRETS` list and a matching read in `home/dot_local/share/shell/env.zsh.tmpl`.
+Leave `chezmoi apply` to Vlad. It writes the live home and can run install scripts.
 
 ## Drift
 
-Vlad often changes a live file first, or an app rewrites its own config. Copy the change back into the source by hand and keep the template logic intact. Then check that `chezmoi diff <target>` prints nothing. In `diff` output, `-` lines are in the live file and `+` lines are what the source would write.
+Vlad often changes a live file first, or an app rewrites its own config. Copy the change into the source state. For a plain file, `chezmoi -S "$S" re-add <target>` copies it. For a `.tmpl` file, edit the template by hand, since `re-add` skips templates. The drift is gone when `chezmoi -S "$S" diff --no-pager <target>` prints nothing.
+
+## Gotchas
+
+- `home/.chezmoiscripts/darwin/` holds the install scripts. The `run_onchange_` package scripts render `home/.chezmoidata/packages.yaml` into their body, so a change to that list reinstalls packages on the next apply. Script 10 installs the list with `mise bootstrap packages apply`, through `home/.chezmoitemplates/bootstrap-packages.toml`. mise resolves no Homebrew aliases, so list canonical names (`gnupg`, not `gpg`) and write third-party taps as `owner/tap/name`. `mise bootstrap packages status` shows what is missing, from the same list deployed to `~/.config/mise/conf.d/bootstrap-darwin.toml`. The root `Brewfile` is a `brew bundle dump` that nothing installs from.
+- The source makes `~/.config/karabiner/karabiner.json` a symlink to `data/karabiner/karabiner.json`, so Karabiner's edits land in the repo. Karabiner can replace the symlink with a plain file, and then `diff` shows the whole file as drift. Ask Vlad which copy wins before you touch either.
+- `~/.tmux/plugins/tpm` and `~/.hammerspoon/stackline` are archives from `home/.chezmoiexternal.toml`, replaced whole on refresh. Change the URL there to change them.
+
+## Secrets
+
+Source files hold a 1Password reference, `onepasswordRead "op://…"`, or a gpg-encrypted `encrypted_*.asc` file. Secret values stay out of the repo. Shell secrets reach the shell through the macOS Keychain. To add one, add a row to `SECRETS` in `home/dot_local/bin/executable_sync-secrets` and a matching `security find-generic-password` line in `home/dot_local/share/shell/env.zsh.tmpl`.
 
 ## Commits
 
-Use conventional commits with the tool as scope, a one-line summary, and a body that says why when the reason is not obvious: `fix(zsh): keep bun completions and the Docker PATH across applies`. A commit that copies live edits into the source says so: `chore(zsh): sync aliases and the devenv hook removal from live`. The repo is a colocated jj and git repository.
+Conventional commits, scoped by tool, with a body that says why when the reason is not obvious: `fix(zsh): keep bun completions and the Docker PATH across applies`. A commit that copies drift into the source says so in the summary: `chore(zsh): sync aliases and the devenv hook removal from live`.
 
 ## Read first, by task
 
-- **Any change.** Use the words in [GLOSSARY.md](./GLOSSARY.md).
-- **Theme.** [docs/plans/2026-02-13-unified-theming-design.md](./docs/plans/2026-02-13-unified-theming-design.md) lists the tools that follow the theme and each tool's name for it.
-- **Keyboard, Karabiner, Hammerspoon.** [docs/keyboard.md](./docs/keyboard.md).
-- **New machine bootstrap.** [README.md](./README.md) and `install.sh`.
+- **Theme** changes, or a tool joining the theme: [docs/plans/2026-02-13-unified-theming-design.md](./docs/plans/2026-02-13-unified-theming-design.md) maps each theme to each tool's own name for it.
+- **Keyboard** changes, in Karabiner or Hammerspoon: [docs/keyboard.md](./docs/keyboard.md).
+- **Bootstrap** of a new machine: [README.md](./README.md) and `install.sh`.
