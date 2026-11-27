@@ -17,26 +17,30 @@ Vlad's macOS setup, managed with [chezmoi](https://chezmoi.io). It supports Appl
 
 ## Install on a new Mac
 
-1. Install [1Password 8](https://1password.com/downloads/mac) and the [1Password CLI](https://developer.1password.com/docs/cli/get-started/).
-2. Sign in to 1Password. Turn on **Settings > Developer > Integrate with 1Password CLI**, so `op` can read secrets.
-3. Run the install script:
+1. Run the install script in Terminal:
 
 	```shell
 	sh -c "$(curl -fsSL https://raw.githubusercontent.com/vladucu/dotfiles/main/install.sh)"
 	```
 
-	The script installs the Xcode Command Line Tools and chezmoi. It then runs `chezmoi init --apply vladucu`.
+	It installs Homebrew, which brings the Xcode Command Line Tools, then 1Password and the 1Password CLI. Each step skips what is already there, so a rerun is safe.
 
-4. Answer the `chezmoi init` prompts. It asks for your name and email, the computer name, the GPG key, the 1Password account ID (from `op account list`), the theme, and whether this Mac needs Smile's secrets. The answers stay in `~/.config/chezmoi/chezmoi.toml`, outside this public repo.
+2. When the script pauses, sign in to 1Password and turn on **Settings > Developer > Integrate with 1Password CLI**. Then press Return. The script goes on once `op account list` shows your account.
+3. Answer the `chezmoi init` prompts. It asks for your name and email, the computer name, the GPG key, the 1Password account ID (from `op account list`), the theme, and whether this Mac needs Smile's secrets. The answers stay in `~/.config/chezmoi/chezmoi.toml`, outside this public repo.
 
-The first apply runs the scripts in `home/.chezmoiscripts/darwin/`. They install Homebrew, Rosetta 2, nix, and the package list, which includes gnupg. Then they clone agent-config, rebuild the bat cache, and set the macOS defaults.
+The first apply runs the scripts in `home/.chezmoiscripts/darwin/`. They install Rosetta 2, nix, the package list, and the mise runtimes. Then they clone agent-config into `~/code`, rebuild the bat cache, install the herdr plugins, and set the macOS defaults and the computer name.
 
-The gpg-encrypted `encrypted_*` files fail on the first apply, because the new Mac has no GPG key yet. `install.sh` passes `--keep-going`, so every other target still applies. Afterwards, do these steps by hand:
+The gpg-encrypted `encrypted_*` files fail on the first apply, because the new Mac has no GPG key yet. The script passes `--keep-going`, so every other target still applies. Then finish by hand, in this order:
 
-1. Import your GPG private key with `gpg --import`.
-2. Run `chezmoi apply` again to write the encrypted files.
-3. Run `sync-secrets` to copy the shell secrets into the Keychain.
-4. In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
+1. Open a new terminal, so the shell loads the new config.
+2. Import your GPG private key from 1Password with `gpg --import`.
+3. Run `chezmoi apply` to write the encrypted files.
+4. Run `sync-secrets` to copy the shell secrets into the Keychain.
+5. Sign in to the App Store, then run `mise bootstrap packages apply` to install the App Store apps. `mise bootstrap packages status` lists anything still missing.
+6. In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
+7. Open AeroSpace, Hammerspoon, and Karabiner-Elements once each, and grant the permissions they ask for.
+
+[docs/bootstrap-rehearsal.md](./docs/bootstrap-rehearsal.md) runs this install in a fresh macOS VM.
 
 ## Change the dotfiles
 

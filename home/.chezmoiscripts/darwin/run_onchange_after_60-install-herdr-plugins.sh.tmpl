@@ -3,8 +3,8 @@
 # only when missing: herdr-bar (command bar, bound to prefix+f) and
 # herdr-focus-notify (clickable macOS notifications that focus the agent pane,
 # sent through alerter; its .env comes from the source state).
-# herdr-focus-notify builds with cargo on install, and nothing in an apply
-# installs mise's rust, so on a new Mac run `mise install` first or retry.
+# herdr-focus-notify builds with cargo on install, from mise's rust, which
+# script 20 installs.
 # The first notification needs a one-time "Allow Notifications" grant for
 # alerter in System Settings -> Notifications; that cannot be scripted.
 set -eufo pipefail
@@ -14,9 +14,10 @@ set -eufo pipefail
 title "[60 - herdr - Plugins]"
 
 # chezmoi runs scripts with the PATH it started with, which on a new Mac
-# lacks Homebrew.
+# lacks Homebrew and mise's shims.
 eval "$(/opt/homebrew/bin/brew shellenv)"
-for tool in herdr jq; do
+export PATH="$HOME/.local/share/mise/shims:$PATH"
+for tool in herdr jq cargo; do
   command -v "$tool" >/dev/null || fail_exit "$tool not found. Install it (script 10), then rerun chezmoi apply."
 done
 

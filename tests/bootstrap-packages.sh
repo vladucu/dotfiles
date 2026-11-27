@@ -26,7 +26,7 @@ got=$(sed -n 's/^"\$brew" trust --quiet \(--[a-z]*\) "\(.*\)"$/\1 \2/p' "$script
 eq "the list names third-party packages" "$( [[ -n $want ]] && echo yes)" yes
 eq "every third-party package is trusted" "$got" "$want"
 trust=$(grep -n 'trust --quiet' "$script" | tail -1 | cut -d: -f1)
-apply=$(grep -n 'bootstrap packages apply --yes' "$script" | head -1 | cut -d: -f1)
+apply=$(grep -n 'packages apply --yes' "$script" | head -1 | cut -d: -f1)
 eq "trust runs before mise installs" "$( (( ${trust:-0} > 0 && trust < ${apply:-0} )) && echo yes)" yes
 
 finish

@@ -1,0 +1,20 @@
+#!/bin/bash
+# Install the runtimes and tools in ~/.config/mise/config.toml. Script 60
+# builds a herdr plugin with mise's rust.
+# mise config hash: {{ include "private_dot_config/mise/config.toml" | sha256sum }}
+set -eufo pipefail
+
+{{ template "utils" }}
+
+title "[20 - mise - Tools]"
+
+# chezmoi runs scripts with the PATH it started with, which on a new Mac
+# lacks Homebrew.
+eval "$(/opt/homebrew/bin/brew shellenv)"
+command -v mise >/dev/null || fail_exit "mise not found. Install it (script 10), then rerun chezmoi apply."
+
+if mise install --yes; then
+  success "mise tools installed"
+else
+  warn "Some mise tools failed. Retry with: mise install"
+fi

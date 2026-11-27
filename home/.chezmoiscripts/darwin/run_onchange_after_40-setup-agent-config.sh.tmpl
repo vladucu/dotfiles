@@ -10,6 +10,8 @@ title "[40 - Agent Config - Setup]"
 # lacks Homebrew.
 eval "$(/opt/homebrew/bin/brew shellenv)"
 command -v ghq >/dev/null || fail_exit "ghq not found. Install it (script 10), then rerun chezmoi apply."
+# The shell exports it from env.zsh. Without it ghq clones into ~/ghq.
+export GHQ_ROOT="${GHQ_ROOT:-$HOME/code}"
 
 REPO_PATH=$(ghq list -p -e vladucu/agent-config 2>/dev/null || true)
 if [ -z "$REPO_PATH" ]; then

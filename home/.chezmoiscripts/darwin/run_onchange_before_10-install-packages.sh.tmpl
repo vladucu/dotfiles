@@ -7,19 +7,15 @@ set -eufo pipefail
 
 title "[10 - macOS - Packages]"
 
-# Homebrew may not exist yet: on a new Mac, script 01 installs it first.
+# install.sh installs Homebrew. chezmoi runs scripts with the PATH it started
+# with, which may lack it.
 brew=/opt/homebrew/bin/brew
-
-# Script 01's PATH does not reach this script. mise finds mas on PATH, and
-# skips every mas: entry without it.
 eval "$("$brew" shellenv)"
 
-for tool in mise mas; do
-  if ! command -v "$tool" >/dev/null && ! "$brew" install "$tool"; then
-    warn "Could not install $tool, skipping packages. Install it, then run: mise bootstrap packages apply"
-    exit 0
-  fi
-done
+if ! command -v mise >/dev/null && ! "$brew" install mise; then
+  warn "Could not install mise, skipping packages. Install it, then run: mise bootstrap packages apply"
+  exit 0
+fi
 mise="$(command -v mise)"
 
 # Homebrew 7 ignores formulae and casks from untrusted third-party taps, so
@@ -46,9 +42,25 @@ cat >"$config_dir/config.toml" <<'EOF'
 {{ template "bootstrap-packages.toml" . }}
 EOF
 
-# A package that fails (a mas app before App Store sign-in, a broken cask)
-# must not stop the apply. mise still installs every other package.
-if MISE_CONFIG_DIR="$config_dir" "$mise" -C "$config_dir" bootstrap packages apply --yes; then
+packages() { MISE_CONFIG_DIR="$config_dir" "$mise" -C "$config_dir" bootstrap packages "$@"; }
+
+# Before App Store sign-in, `mas install` hangs, so the mas apps wait for the
+# README's manual step. A package that fails must not stop the apply.
+for manager in brew brew-cask; do
+  packages apply --yes --manager "$manager" || true
+done
+
+# mise stops installing casks at the first failed download, and it cannot
+# download some casks that brew can (raycast). Hand what it missed to brew.
+packages status --json |
+  jq -r '.brew.packages[], (.["brew-cask"].packages[] | .package |= "--cask " + .)
+    | select(.state != "installed") | .package' |
+  while read -r args; do
+    # shellcheck disable=SC2086 # "--cask name" splits into two arguments
+    "$brew" install $args || warn "Could not install $args"
+  done
+
+if packages status --json | jq -e '[.brew.packages[], .["brew-cask"].packages[] | select(.state != "installed")] | length == 0' >/dev/null; then
   success "Packages install successful!"
 else
   warn "Some packages failed. Check with: mise bootstrap packages status, retry with: mise bootstrap packages apply"

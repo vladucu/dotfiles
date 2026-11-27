@@ -19,6 +19,7 @@ packages:
       - "cmake"
       - "coreutils"
       - "curl"
+      - "direnv" # .zshrc bakes in its hook
       - "docker-credential-helper-ecr"
       - "eza"
       - "fd"

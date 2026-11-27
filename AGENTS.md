@@ -56,4 +56,4 @@ Conventional commits, scoped by tool, with a body that says why when the reason 
 
 - **Theme** changes, or a tool joining the theme: [docs/plans/2026-02-13-unified-theming-design.md](./docs/plans/2026-02-13-unified-theming-design.md) maps each theme to each tool's own name for it.
 - **Keyboard** changes, in Karabiner or Hammerspoon: [docs/keyboard.md](./docs/keyboard.md).
-- **Bootstrap** of a new machine: [README.md](./README.md) and `install.sh`.
+- **Bootstrap** of a new machine: [README.md](./README.md) and `install.sh`. Rehearse a change to it in a fresh VM with `scripts/rehearse-bootstrap`, per [docs/bootstrap-rehearsal.md](./docs/bootstrap-rehearsal.md).

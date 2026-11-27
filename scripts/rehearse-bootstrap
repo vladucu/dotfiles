@@ -1,0 +1,134 @@
+#!/bin/bash
+# Run install.sh on a fresh macOS in a tart VM, from this checkout's HEAD, then
+# check that a second `chezmoi apply` has nothing to do.
+#
+#   scripts/rehearse-bootstrap          rehearse in a throwaway clone of boot-base
+#   scripts/rehearse-bootstrap --keep   leave the clone running, to look around
+#
+# boot-base is cirruslabs' vanilla macOS with its disk grown to 100 GB: the
+# vanilla image has 18 GB free, too little for the package list. The first run
+# builds it. docs/bootstrap-rehearsal.md explains what this proves and what
+# it skips.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+image=ghcr.io/cirruslabs/macos-tahoe-vanilla:latest
+base=boot-base
+vm=boot-rehearsal-$(date +%H%M%S)
+keep=false
+[[ ${1:-} == --keep ]] && keep=true
+
+work=$(mktemp -d)
+log=${TMPDIR:-/tmp}/$vm.log
+
+# The vanilla image's user is admin/admin, with passwordless sudo.
+printf '#!/bin/sh\necho admin\n' >"$work/askpass"
+chmod +x "$work/askpass"
+ssh_opts=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PubkeyAuthentication=no -o LogLevel=ERROR)
+vm_ssh() { SSH_ASKPASS=$work/askpass SSH_ASKPASS_REQUIRE=force ssh "${ssh_opts[@]}" "$@"; }
+
+boot() {
+  tart run --no-graphics "$@" >>"$work/tart.log" 2>&1 &
+  local _
+  for _ in $(seq 60); do
+    ip=$(tart ip "$1" 2>/dev/null) && vm_ssh "admin@$ip" true 2>/dev/null && return
+    sleep 5
+  done
+  echo "the VM did not come up" >&2
+  exit 1
+}
+
+if ! tart get "$base" >/dev/null 2>&1; then
+  echo "==> building $base from $image"
+  tart clone "$image" "$base"
+  tart set "$base" --disk-size 100
+  # The recovery container sits right after the system's and blocks the grow.
+  # macOS refuses to delete it from inside the VM, so edit the disk here.
+  disk=$(hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount ~/.tart/vms/$base/disk.img | awk '/GUID_partition_scheme/ {print $1}')
+  diskutil eraseVolume free free "${disk}s3"
+  diskutil apfs resizeContainer "${disk}s2" 0
+  hdiutil detach "$disk"
+fi
+
+cleanup() {
+  $keep && { echo "VM $vm still runs at $(tart ip "$vm"). Delete it with: tart stop $vm; tart delete $vm"; return; }
+  tart stop "$vm" >/dev/null 2>&1 || true
+  tart delete "$vm" >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+echo "==> cloning $base to $vm, log in $log"
+git -C "$repo" bundle create "$work/dotfiles.bundle" HEAD 2>/dev/null
+cp "$repo/install.sh" "$work/"
+
+# A stub op stands in for a signed-in 1Password. It reports no account until
+# the driver "signs in", so install.sh's pause runs, and answers every read
+# with a placeholder. chezmoi drops an account key that two fields share, so
+# the URL must not start with the UUID. At the pause the driver links it over the real CLI,
+# since `brew shellenv` puts Homebrew first on PATH.
+cat >"$work/op" <<'EOF'
+#!/bin/sh
+case "$*" in
+  *account\ list*)
+    [ -e "$HOME/.rehearsal-signed-in" ] || exit 1
+    echo '[{"url":"stub.1password.com","email":"op@example.com","user_uuid":"USER","account_uuid":"rehearsal"}]' ;;
+  *read*) printf 'REHEARSAL-PLACEHOLDER' ;;
+  *) echo 2.44.0 ;;
+esac
+EOF
+chmod +x "$work/op"
+
+tart clone "$base" "$vm"
+boot "$vm" "--dir=rehearsal:$work:ro"
+shared="/Volumes/My Shared Files/rehearsal"
+vm_ssh "admin@$ip" "mkdir -p ~/rehearsal-bin && cp '$shared/op' ~/rehearsal-bin/"
+
+# Agent forwarding lets script 40 clone the
+# private agent-config with the host's GitHub key, since the stub writes a
+# placeholder ~/.ssh/vladucu. NONINTERACTIVE skips Homebrew's confirmation.
+run() { # name, command
+  echo "==> $1"
+  SSH_ASKPASS=$work/askpass SSH_ASKPASS_REQUIRE=force expect -f - "$ip" "PATH=/opt/homebrew/bin:\$PATH $2" <<'EOF' | tee -a "$log"
+set timeout -1
+lassign $argv ip cmd
+spawn ssh -A -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PubkeyAuthentication=no -o LogLevel=ERROR admin@$ip $cmd
+expect {
+  "Press Return when done" {
+    exec env SSH_ASKPASS=$env(SSH_ASKPASS) SSH_ASKPASS_REQUIRE=force ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PubkeyAuthentication=no -o LogLevel=ERROR admin@$ip {ln -sf ~/rehearsal-bin/op /opt/homebrew/bin/op && touch .rehearsal-signed-in}
+    send "\r"; exp_continue
+  }
+  "continue connecting (yes/no" { send "yes\r"; exp_continue }
+  -re "Password:|password for" { send "admin\r"; exp_continue }
+  eof
+}
+lassign [wait] pid spawnid os_error status
+exit $status
+EOF
+}
+
+prompts="--promptBool Smile=true --promptString '1Password account ID (op account list)=rehearsal' --promptDefaults"
+set +e
+# install.sh exits non-zero for the encrypted files alone, so its exit code
+# says nothing. The checks below judge the pass.
+run "install.sh" "NONINTERACTIVE=1 DOTFILES_REPO='$shared/dotfiles.bundle' sh '$shared/install.sh' $prompts"
+
+# Each line names a target or script the next apply would change, encrypted
+# files aside. It must be empty before the second apply runs.
+left=$(vm_ssh "admin@$ip" "PATH=/opt/homebrew/bin:\$PATH chezmoi status --exclude=encrypted" 2>&1)
+status=$?
+run "second apply" "chezmoi apply --exclude=encrypted -v"
+second=$?
+run "package status" "mise bootstrap packages status"
+set -e
+
+ok=true
+if ((status == 0)) && [[ -z $left ]]; then
+  echo "==> chezmoi status is clean after the first pass" | tee -a "$log"
+else
+  printf '==> chezmoi status exit %s, still lists:\n%s\n' "$status" "$left" | tee -a "$log"
+  ok=false
+fi
+echo "==> second apply exit $second" | tee -a "$log"
+((second == 0)) || ok=false
+$ok
