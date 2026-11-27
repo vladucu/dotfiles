@@ -48,7 +48,6 @@ packages:
       - "sheldon"
       - "shellcheck"
       - "terminal-notifier"
-      - "asmvik/formulae/skhd"
       - "tig"
       - "tmux"
       - "tmuxinator"
