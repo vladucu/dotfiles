@@ -1,4 +1,3 @@
-{{- if (eq .chezmoi.os "darwin") -}}
 # Source
 # https://github.com/github/gitignore/blob/main/Global/macOS.gitignore
 
@@ -28,8 +27,6 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
-{{ end -}}
-
 # Visual Studio Code
 .vscode
 .history

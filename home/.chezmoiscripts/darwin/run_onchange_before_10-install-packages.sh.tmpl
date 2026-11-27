@@ -7,10 +7,8 @@ set -eufo pipefail
 
 title "[10 - macOS - Packages]"
 
-# Resolved at run time: on a new Mac, script 01 installs Homebrew after this
-# template has rendered.
+# Homebrew may not exist yet: on a new Mac, script 01 installs it first.
 brew=/opt/homebrew/bin/brew
-[ -x "$brew" ] || brew=/usr/local/bin/brew
 
 # Script 01's PATH does not reach this script. mise finds mas on PATH, and
 # skips every mas: entry without it.

@@ -7,7 +7,7 @@
     gpgsign = true
 
 [core]
-    editor = vim
+    editor = nvim
     excludesfile = ~/.config/git/ignore
     pager = hunk pager
     # pager = delta
@@ -22,13 +22,8 @@
 
 [diff]
     colorMoved = default
-
-
-{{- $gpgPath := or (lookPath "/opt/homebrew/bin/gpg") (lookPath "/usr/local/bin/gpg") }}
-{{- if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") $gpgPath }}
 [gpg]
-    program = {{ $gpgPath }}
-{{- end }}
+    program = /opt/homebrew/bin/gpg
 
 [init]
     defaultBranch = main

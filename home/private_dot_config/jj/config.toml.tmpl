@@ -1,22 +1,18 @@
 [user]
 # Identity used for commit metadata.
-name = "Vlad Vanca"
-email = "vanca.vlad@gmail.com"
+name = {{ .name | quote }}
+email = {{ .email | quote }}
 
 [template-aliases]
 # Render commit/change IDs as the shortest unique prefix.
 'format_short_id(id)' = 'id.shortest()'
 # Render timestamps as relative time, e.g. "2 hours ago".
 "format_timestamp(timestamp)" = "timestamp.ago()"
-
-{{- $gpgPath := or (lookPath "/opt/homebrew/bin/gpg") (lookPath "/usr/local/bin/gpg") }}
-{{- if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") $gpgPath }}
 [signing]
-# Sign commits you create when GPG is available on Apple Silicon macOS.
+# Sign commits you create.
 behavior = "own"
 backend = "gpg"
 key = "{{ .gpg_recipient }}"
-{{- end }}
 
 [aliases]
 # Bookmark shortcuts.

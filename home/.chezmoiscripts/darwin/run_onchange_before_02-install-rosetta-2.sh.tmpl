@@ -1,13 +1,11 @@
 #!/bin/bash
-# Install Rosetta 2 (only needed on Apple Silicon)
+# Install Rosetta 2
 set -eufo pipefail
 
 {{ template "utils" }}
 
 title "[02 - macOS - Rosetta 2]"
 
-{{- if eq .chezmoi.arch "arm64" }}
-# Only install on Apple Silicon Macs
 if ! pkgutil --pkg-info=com.apple.pkg.RosettaUpdateAuto &>/dev/null; then
   info "Installing Rosetta 2..."
   sudo softwareupdate --install-rosetta --agree-to-license
@@ -15,7 +13,4 @@ if ! pkgutil --pkg-info=com.apple.pkg.RosettaUpdateAuto &>/dev/null; then
 else
   success "Rosetta 2 already installed"
 fi
-{{- else }}
-info "Skipping Rosetta 2 (not needed on Intel Macs)"
-{{- end }}
 
