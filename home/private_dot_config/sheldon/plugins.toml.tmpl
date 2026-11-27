@@ -4,19 +4,15 @@
 
 shell = "zsh"
 
+# Deferred files load one per zle idle slot, after the first prompt. -mp skips
+# zsh-defer's precmd rerun and prompt redraw after each file, which none of
+# them needs and which made typing lag. A pre hook runs at once; a post hook
+# runs deferred, in double quotes, so it must not contain " or $.
 [templates]
 defer = {{ `"""
-zsh-defer -c "$(cat <<'SHELDON_DEFER'
-{{ hooks?.pre | nl }}{% for file in files %}source "{{ file }}"
-{% endfor %}{{ hooks?.post | nl }}SHELDON_DEFER
-)"
-"""` }}
-defer-more = {{ `"""
-zsh-defer -t 0.5 -c "$(cat <<'SHELDON_DEFER'
-{{ hooks?.pre | nl }}{% for file in files %}source "{{ file }}"
-{% endfor %}{{ hooks?.post | nl }}SHELDON_DEFER
-)"
-"""` }}
+{{ hooks?.pre | nl }}{% for file in files %}zsh-defer -mp source "{{ file }}"
+{% endfor %}{% if hooks?.post %}zsh-defer -mp -c "{{ hooks.post }}"
+{% endif %}"""` }}
 
 ###################
 # Completions
@@ -65,6 +61,11 @@ apply = ["defer"]
 [plugins.zsh-you-should-use]
 github = "MichaelAquilina/zsh-you-should-use"
 apply = ["defer"]
+# It reads its colours with five `tput` forks (~30 ms). A function answers
+# them instead while it loads.
+[plugins.zsh-you-should-use.hooks]
+pre = "tput() { case $* in sgr0) print -n '\\e[m';; bold) print -n '\\e[1m';; *) print -n \"\\e[3${2}m\";; esac }"
+post = "unfunction tput"
 
 
 [plugins.zimfw-utility]
@@ -103,6 +104,9 @@ apply = ["defer"]
 github = "zsh-users/zsh-autosuggestions"
 use = ["{{- "{{ name }}.zsh" -}}"]
 apply = ["defer"]
+# It binds its widgets in a precmd hook, which -m skips: bind them now.
+[plugins.zsh-autosuggestions.hooks]
+post = "_zsh_autosuggest_start"
 
 [plugins.zsh-syntax-highlighting]
 github = 'zsh-users/zsh-syntax-highlighting'
@@ -116,15 +120,12 @@ apply = ["defer"]
 github = "Aloxaf/fzf-tab"
 apply = ["defer"]
 
-###################
-# Deferred more
-###################
 # Keep this after zsh-syntax-highlighting
 # TODO setup keyboard shortcuts
 # https://github.com/zsh-users/zsh-history-substring-search#usage
 [plugins.zsh-history-substring-search]
 github = 'zsh-users/zsh-history-substring-search'
 use = ["{{- "{{ name }}.zsh" -}}"]
-apply = ["defer-more"]
+apply = ["defer"]
 
 {{/* vim: set filetype=toml: */}}
