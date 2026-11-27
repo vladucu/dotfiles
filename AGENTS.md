@@ -38,7 +38,7 @@ A live file the source state stops managing stays in `~`: chezmoi never deletes 
 
 - `home/.chezmoiscripts/darwin/` holds the install scripts. The `run_onchange_` package scripts render `home/.chezmoidata/packages.yaml` into their body, so a change to that list reinstalls packages on the next apply. Script 10 installs the list with `mise bootstrap packages apply`, through `home/.chezmoitemplates/bootstrap-packages.toml`. mise resolves no Homebrew aliases, so list canonical names (`gnupg`, not `gpg`) and write third-party taps as `owner/tap/name`. `mise bootstrap packages status` shows what is missing, from the same list deployed to `~/.config/mise/conf.d/bootstrap-darwin.toml`. The root `Brewfile` is a `brew bundle dump` that nothing installs from.
 - The source makes `~/.config/karabiner/karabiner.json` a symlink to `data/karabiner/karabiner.json`, so Karabiner's edits land in the repo. Karabiner can replace the symlink with a plain file, and then `diff` shows the whole file as drift. Ask Vlad which copy wins before you touch either.
-- `~/.tmux/plugins/tpm` and `~/.hammerspoon/stackline` are archives from `home/.chezmoiexternal.toml`, replaced whole on refresh. Change the URL there to change them.
+- `~/.tmux/plugins/tpm` is an archive from `home/.chezmoiexternal.toml`, replaced whole on refresh. Change the URL there to change it.
 
 ## Secrets
 
