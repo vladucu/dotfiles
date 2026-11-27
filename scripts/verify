@@ -135,7 +135,35 @@ while IFS= read -r f; do
   fi
 done < <(cd "$tmp/out" && find . -type f \( -name '*.toml' -o -name '*.json' -o -name '*.yml' -o -name '*.yaml' \) | sed 's|^\./||' | sort)
 
-# 4. No secret in the repo's history.
+# 4. Agent shells: bash semantics and project tool versions, from the rendered
+# .zshenv, .zprofile and ai-aligned-zsh alone. Interactive shells, zsh scripts
+# and human `zsh -c` keep plain zsh.
+mkdir -p "$tmp/agent/.local/bin" "$tmp/agent/proj"
+for f in .zshenv .zprofile .local/bin/ai-aligned-zsh; do cp "$tmp/out/$f" "$tmp/agent/$f" 2>/dev/null; done
+agent_zsh() { (cd "$tmp/agent/proj" && env -i HOME="$tmp/agent" PATH=/usr/bin:/bin:/opt/homebrew/bin \
+  MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" "$@" 2>&1); }
+expect() { if [[ $3 == "$2" ]]; then pass "$1"; else fail "$1: got '${3//$'\n'/|}', want '${2//$'\n'/|}'"; fi; }
+bashism='V="a b"; for v in $V; do echo "<$v>"; done; echo --include=*.nomatch'
+for agent in CLAUDECODE=1 CODEX_THREAD_ID=t PI_CODING_AGENT=true ULTIMATE_PROJECT=/p; do
+  expect "agent zsh -c runs bash ($agent)" $'<a>\n<b>\n--include=*.nomatch' "$(agent_zsh "$agent" zsh -c "$bashism")"
+done
+expect "human zsh -c stays zsh" $'<a b>\nzsh:1: no matches found: --include=*.nomatch' "$(agent_zsh zsh -c "$bashism")"
+expect "interactive agent zsh stays zsh" "<a b>" "$(agent_zsh CLAUDECODE=1 zsh -ic 'V="a b"; for v in $V; do echo "<$v>"; done')"
+printf '%s\n' 'V="a b"; for v in $V; do echo "<$v>"; done' >"$tmp/agent/script.zsh"
+expect "agent zsh script stays zsh" "<a b>" "$(agent_zsh CLAUDECODE=1 zsh "$tmp/agent/script.zsh")"
+# Pin the project to an installed node other than the global one.
+if command -v mise >/dev/null && global=$(cd / && mise current node 2>/dev/null) &&
+  pinned=$(ls "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/node" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF "$global" | head -1) &&
+  [[ -n $pinned ]]; then
+  echo "node $pinned" >"$tmp/agent/proj/.tool-versions"
+  expect "agent zsh -lc runs the project's node" "v$pinned" "$(agent_zsh CLAUDECODE=1 zsh -lc 'node -v')"
+  expect "agent zsh -c runs the project's node" "v$pinned" "$(agent_zsh ULTIMATE_PROJECT=/p zsh -c 'node -v')"
+  expect "human zsh -lc gets no mise shims" 0 "$(agent_zsh zsh -lc 'print -rl -- $path' | grep -c /mise/shims)"
+else
+  pass "agent node version (skipped: needs mise and a second installed node)"
+fi
+
+# 5. No secret in the repo's history.
 if gitleaks git --redact --no-banner --log-level=error "$repo" >/dev/null 2>"$tmp/leaks"; then
   pass "gitleaks"
 else
@@ -144,7 +172,7 @@ else
 fi
 
 if $local_checks; then
-  # 5. Drift: `chezmoi status` names targets and never prints their content.
+  # 6. Drift: `chezmoi status` names targets and never prints their content.
   # 1Password templates are skipped so no prompt appears; check one by name with
   # `chezmoi status <target>` once 1Password is unlocked.
   drift=$(chezmoi --source "$src" status --skip-secrets --include=files,symlinks --exclude=scripts,externals 2>/dev/null)
@@ -155,7 +183,7 @@ if $local_checks; then
     pass "no drift"
   fi
 
-  # 6. Interactive shell in a pty, against the live home: time to the first
+  # 7. Interactive shell in a pty, against the live home: time to the first
   # prompt, time until a command typed at that prompt has run, and whether every
   # deferred file loaded and the Keychain secrets reached that first command.
   # Medians of 7. B4 measured a 130 ms prompt and a 380 ms first command.

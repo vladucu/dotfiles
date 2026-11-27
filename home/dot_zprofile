@@ -7,3 +7,7 @@ export PATH="/opt/homebrew/bin:/opt/homebrew/sbin${PATH+:$PATH}"
 export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
 
 export PATH="$PATH:$HOME/.docker/bin"
+
+# An agent's `zsh -lc`: /etc/zprofile and the lines above moved Homebrew ahead
+# of the mise shims .zshenv added, so Homebrew's node would win. Put them first.
+[[ -n $_agent_mise_shims ]] && path=($_agent_mise_shims ${path:#$_agent_mise_shims})
