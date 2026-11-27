@@ -35,7 +35,6 @@ packages:
       - "lazygit"
       - "less"
       - "lsd"
-      - "mackup"
       - "mas" # Mac App Store CLI - required for mas apps below
       - "mise"
       - "navi"
