@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Type one command into an interactive zsh in a pseudo-terminal, as a person would.
+
+    tests/pty-zsh 'print -r -- $KEYMAP'
+
+Starts a login `zsh -i`, as a terminal does, with the caller's environment and
+directory, waits until the
+shell has gone quiet after its first prompt (zsh-defer loads deferred files
+only while zle is idle), types the command, and prints what it printed.
+"""
+import fcntl
+import os
+import pty
+import select
+import signal
+import struct
+import sys
+import termios
+import time
+
+
+def read_until(fd, done, deadline):
+    buf = b""
+    while not done(buf):
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([fd], [], [], left)[0]:
+            raise TimeoutError(f"zsh printed {buf[-300:]!r} and stopped")
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            raise TimeoutError(f"zsh exited: {buf[-300:]!r}")
+        buf += chunk
+    return buf
+
+
+def quiet(fd, seconds, deadline):
+    """Read until nothing arrives for `seconds`."""
+    while time.monotonic() < deadline:
+        if not select.select([fd], [], [], seconds)[0]:
+            return
+        if not os.read(fd, 65536):
+            raise TimeoutError("zsh exited before its first prompt")
+    raise TimeoutError("zsh never went quiet")
+
+
+def main():
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execvp("zsh", ["-zsh", "-i"])
+    # Wide enough that the typed command never wraps.
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 1000, 0, 0))
+    try:
+        deadline = time.monotonic() + 15
+        read_until(fd, len, deadline)
+        quiet(fd, 1, deadline)
+        # The markers are computed, so the terminal's echo of the typed line never matches.
+        os.write(fd, f" print -r -- BEGIN$((40+2)); {sys.argv[1]}; print -r -- END$((40+2))\r".encode())
+        buf = read_until(fd, lambda b: b"END42" in b, deadline)
+        print(buf.rsplit(b"BEGIN42", 1)[1].split(b"END42")[0].decode().replace("\r", "").strip("\n"))
+    except (TimeoutError, OSError) as err:
+        print(err, file=sys.stderr)
+        return 1
+    finally:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+    return 0
+
+
+sys.exit(main())

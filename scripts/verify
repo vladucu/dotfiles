@@ -24,69 +24,10 @@ done
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir "$tmp/home" "$tmp/out" "$tmp/sheldon"
-
-# Templates run sheldon, which writes its lock file and plugin repos. The
-# render points it at a copy so it never touches the live home.
-if [[ -d $HOME/.local/share/sheldon ]]; then
-  cp -cR "$HOME/.local/share/sheldon" "$tmp/sheldon-data" 2>/dev/null ||
-    cp -R "$HOME/.local/share/sheldon" "$tmp/sheldon-data"
-fi
-
-cat >"$tmp/op" <<'EOF'
-#!/bin/sh
-case "$1" in
-  account) echo '[{"url":"stub.1password.com","email":"op@example.com","user_uuid":"USER","account_uuid":"verify"}]' ;;
-  read) printf 'VERIFY-PLACEHOLDER' ;;
-  *) echo 2.30.0 ;;
-esac
-EOF
-chmod +x "$tmp/op"
-
-cat >"$tmp/chezmoi.toml" <<EOF
-[data]
-name = "Verify"
-email = "verify@example.com"
-computer_name = "verify"
-hostname = "verify"
-smile = true
-theme = "catppuccin-mocha"
-onepassword_account = "verify"
-gpg_recipient = "verify"
-github_token = "VERIFY-PLACEHOLDER"
-
-[onepassword]
-command = "$tmp/op"
-EOF
-
-cm() {
-  env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME \
-    SHELDON_CONFIG_DIR="$tmp/sheldon" SHELDON_DATA_DIR="$tmp/sheldon-data" \
-    HOME="$tmp/home" chezmoi --config "$tmp/chezmoi.toml" --persistent-state "$tmp/state.boltdb" \
-    --source "$src" --destination "$tmp/home" --no-tty "$@" 2> >(grep -v 'config file template has changed' >&2)
-}
 
 # 1. Render: the config template, then every target and script.
-# sheldon reads its config and its local plugin dir, ~/.local/share/shell.
-# A failure here shows up again in the full render below.
-cm execute-template --file "$src/private_dot_config/sheldon/plugins.toml.tmpl" >"$tmp/sheldon/plugins.toml" 2>/dev/null || true
-mkdir -p "$tmp/home/.local/share"
-cm apply --exclude=scripts,encrypted,externals "$tmp/home/.local/share/shell" 2>/dev/null || true
-if cm execute-template --init --file "$src/.chezmoi.toml.tmpl" </dev/null >"$tmp/out/chezmoi.toml"; then
-  pass "render .chezmoi.toml.tmpl"
-else
-  rm -f "$tmp/out/chezmoi.toml"
-  fail "render .chezmoi.toml.tmpl"
-fi
-if cm archive --exclude=encrypted,externals --refresh-externals=never --output "$tmp/archive.tar" &&
-  tar -xf "$tmp/archive.tar" -C "$tmp/out"; then
-  pass "render $(tar -tf "$tmp/archive.tar" | grep -cv '/$') targets and scripts"
-else
-  fail "render targets"
-  # Render what still renders, so one broken template hides no other check.
-  cm --keep-going apply --exclude=encrypted,externals,scripts --refresh-externals=never >/dev/null 2>&1 || true
-  cp -R "$tmp/home/." "$tmp/out"
-fi
+. "$repo/scripts/render.bash"
+render "$tmp" || true
 
 # 2. Lint every rendered shell file, by shebang or extension, plus the repo's own scripts.
 shell_files=()
@@ -94,9 +35,10 @@ while IFS= read -r f; do
   case $f in *.zsh | *.sh | .zshenv | .zprofile | .zshrc) ;; *) head -n 1 "$tmp/out/$f" | grep -q '^#!.*sh' || continue ;; esac
   shell_files+=("$f")
 done < <(cd "$tmp/out" && find . -type f | sed 's|^\./||' | sort)
-for f in install.sh .githooks/pre-commit scripts/verify home/.install-password-manager.sh; do
+for f in install.sh .githooks/pre-commit scripts/verify scripts/render.bash home/.install-password-manager.sh tests/run tests/lib.bash; do
   shell_files+=("$repo/$f")
 done
+shell_files+=("$repo"/tests/*.sh)
 for f in "${shell_files[@]}"; do
   path=$f
   [[ $f == /* ]] || path=$tmp/out/$f
@@ -135,42 +77,8 @@ while IFS= read -r f; do
   fi
 done < <(cd "$tmp/out" && find . -type f \( -name '*.toml' -o -name '*.json' -o -name '*.yml' -o -name '*.yaml' \) | sed 's|^\./||' | sort)
 
-# 4. Agent shells: bash semantics and project tool versions, from the rendered
-# .zshenv, .zprofile and ai-aligned-zsh alone. Interactive shells, zsh scripts
-# and human `zsh -c` keep plain zsh.
-mkdir -p "$tmp/agent/.local/bin" "$tmp/agent/proj"
-for f in .zshenv .zprofile .local/bin/ai-aligned-zsh; do cp "$tmp/out/$f" "$tmp/agent/$f" 2>/dev/null; done
-agent_zsh() { (cd "$tmp/agent/proj" && env -i HOME="$tmp/agent" PATH=/usr/bin:/bin:/opt/homebrew/bin \
-  MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" "$@" 2>&1); }
-expect() { if [[ $3 == "$2" ]]; then pass "$1"; else fail "$1: got '${3//$'\n'/|}', want '${2//$'\n'/|}'"; fi; }
-bashism='V="a b"; for v in $V; do echo "<$v>"; done; echo --include=*.nomatch'
-for agent in CLAUDECODE=1 CODEX_SHELL=1 PI_CODING_AGENT=true ULTIMATE_PROJECT=/p; do
-  expect "agent zsh -c runs bash ($agent)" $'<a>\n<b>\n--include=*.nomatch' "$(agent_zsh "$agent" zsh -c "$bashism")"
-done
-expect "human zsh -c stays zsh" $'<a b>\nzsh:1: no matches found: --include=*.nomatch' "$(agent_zsh zsh -c "$bashism")"
-expect "interactive agent zsh stays zsh" "<a b>" "$(agent_zsh CLAUDECODE=1 zsh -ic 'V="a b"; for v in $V; do echo "<$v>"; done')"
-expect "zsh -c from a terminal Ultimate opened stays zsh" "<a b>" \
-  "$(agent_zsh ULTIMATE_PROJECT=/p zsh -ic 'zsh -c '\''V="a b"; for v in $V; do echo "<$v>"; done'\''')"
-printf '%s\n' 'V="a b"; for v in $V; do echo "<$v>"; done; print -r -- $path[1]' >"$tmp/agent/script.zsh"
-expect "agent zsh script stays zsh" $'<a b>\n/usr/bin' "$(agent_zsh CLAUDECODE=1 zsh "$tmp/agent/script.zsh")"
-# mise's shims come first in agent shells, before Homebrew in a login shell.
-# A stand-in shims dir at mise's default place, so this runs without mise.
-mkdir -p "$tmp/agent/.local/share/mise/shims"
-first_path() { (cd "$tmp/agent/proj" && env -i HOME="$tmp/agent" PATH=/usr/bin:/bin "$@" 'echo "${PATH%%:*}"' 2>&1); }
-shims=$tmp/agent/.local/share/mise/shims
-expect "agent zsh -c puts mise shims first" "$shims" "$(first_path CODEX_SANDBOX=1 zsh -c)"
-expect "agent zsh -lc puts mise shims first" "$shims" "$(first_path ULTIMATE_PROJECT=/p zsh -lc)"
-expect "human zsh -lc gets no mise shims" /opt/homebrew/bin "$(first_path zsh -lc)"
-# Pin the project to an installed node other than the global one.
-if command -v mise >/dev/null && global=$(cd / && mise current node 2>/dev/null) &&
-  pinned=$(ls "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/node" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF "$global" | head -1) &&
-  [[ -n $pinned ]]; then
-  echo "node $pinned" >"$tmp/agent/proj/.tool-versions"
-  expect "agent zsh -lc runs the project's node" "v$pinned" "$(agent_zsh CLAUDECODE=1 zsh -lc 'node -v')"
-  expect "agent zsh -c runs the project's node" "v$pinned" "$(agent_zsh ULTIMATE_PROJECT=/p zsh -c 'node -v')"
-else
-  pass "agent node version (skipped: needs mise and a second installed node)"
-fi
+# 4. Behaviour tests, against the same render.
+DOTFILES_RENDER=$tmp "$repo/tests/run" || failed=1
 
 # 5. No secret in the repo's history.
 if gitleaks git --redact --no-banner --log-level=error "$repo" >/dev/null 2>"$tmp/leaks"; then
