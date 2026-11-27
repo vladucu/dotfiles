@@ -23,9 +23,11 @@ packages:
       - "gh"
       - "ghq"
       - "git-delta"
+      - "git-lfs" # filter.lfs in git config
       - "git"
       - "gnupg"
       - "helm"
+      - "hunk" # pager in git and jj config
       - "jj"
       - "jq"
       - "kubernetes-cli"
@@ -71,6 +73,7 @@ packages:
       - "flux-app"
       - "font-fira-code-nerd-font"
       - "font-hack-nerd-font"
+      - "ghostty"
       - "google-chrome"
       - "hammerspoon"
       - "iina"
