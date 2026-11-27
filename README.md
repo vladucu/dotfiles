@@ -1,79 +1,63 @@
 # Dotfiles
 
-I've wasted enough times in my life setting up machines and don't want to continue.
+Vlad's macOS setup, managed with [chezmoi](https://chezmoi.io). It supports Apple Silicon Macs only.
 
-[Dotfiles are meant to be forked,](https://zachholman.com/2010/08/dotfiles-are-meant-to-be-forked) but these aren't. These scripts install many things you won't ever use. Feel free to look around and copy some of my script to fit your needs.
+[Dotfiles are meant to be forked](https://zachholman.com/2010/08/dotfiles-are-meant-to-be-forked), but these are personal. Copy what you need.
 
-## Chezmoi
+## What it sets up
 
-These dotfiles are managed with [Chezmoi](https://chezmoi.io).
+- **Terminal:** [Ghostty](https://ghostty.org), with [herdr](https://herdr.dev) to run agents and [tmux](https://github.com/tmux/tmux) with tmuxinator for sessions. `tm` creates or attaches to a tmux session, and `tp` picks one with fzf.
+- **Windows and keys:** [AeroSpace](https://github.com/nikitabobko/AeroSpace) tiles windows. [Karabiner-Elements](https://karabiner-elements.pqrs.org) remaps the keyboard, and [Hammerspoon](https://www.hammerspoon.org) binds Hyper+letter to open apps. [docs/keyboard.md](./docs/keyboard.md) explains the Karabiner layout.
+- **Shell:** zsh with [sheldon](https://sheldon.cli.rs) plugins and the [pure](https://github.com/sindresorhus/pure) prompt.
+- **Tools and runtimes:** [mise](https://mise.jdx.dev) installs node and the other runtimes. It also installs the Homebrew formulae, casks, and Mac App Store apps listed in `home/.chezmoidata/packages.yaml`.
+- **Nix:** installed only for [devenv](https://devenv.sh), which some projects use for their dev shells. Nothing else in this repo uses nix.
+- **Secrets:** 1Password holds every secret. chezmoi reads the SSH key, npm token, and GitHub token from 1Password with `onepasswordRead`. Shell variables such as `GITHUB_TOKEN` come from the macOS Keychain, because a Keychain read takes about 25 ms and an `op read` takes about 3 s. Run `sync-secrets` to copy them from 1Password into the Keychain.
+- **Theme:** one `theme` value, Catppuccin Mocha by default, sets the colors of Ghostty, delta, bat, and fzf.
+- **macOS defaults:** keyboard, Finder, and Dock preferences, and the computer name.
 
-## Usage
+## Install on a new Mac
 
-First, download and install manually the [1Password](https://1password.com/product/mac) password manager.
+1. Install [1Password 8](https://1password.com/downloads/mac) and the [1Password CLI](https://developer.1password.com/docs/cli/get-started/).
+2. Sign in to 1Password. Turn on **Settings > Developer > Integrate with 1Password CLI**, so `op` can read secrets.
+3. Run the install script:
 
-> 1Password version 8 is required since it features an SSH agent, which stores the GitHub SSH key.
+	```shell
+	sh -c "$(curl -fsSL https://raw.githubusercontent.com/vladucu/dotfiles/main/install.sh)"
+	```
 
-Next, enable 1Password's SSH agent (Developer > SSH Agent > Use SSH agent).
+	The script installs the Xcode Command Line Tools and chezmoi. It then runs `chezmoi init --apply vladucu`.
 
-After configuring 1Password, download and execute the [installation script](./install.sh).
+4. Answer the `chezmoi init` prompts. It asks for your name and email, the computer name, the GPG key, the 1Password account ID (from `op account list`), the theme, and whether this Mac needs Smile's secrets. The answers stay in `~/.config/chezmoi/chezmoi.toml`, outside this public repo.
+
+The first apply runs the scripts in `home/.chezmoiscripts/darwin/`. They install Homebrew, Rosetta 2, nix, and the package list. Then they clone agent-config, rebuild the bat cache, and set the macOS defaults.
+
+Afterwards, do these steps by hand:
+
+- Run `sync-secrets` to copy the shell secrets into the Keychain.
+- In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
+- Import your GPG key.
+
+## Change the dotfiles
+
+`home/` is the chezmoi source state. Edit a file there, then check it:
 
 ```shell
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/vladucu/dotfiles/main/install.sh)"
+S=$PWD/home
+chezmoi -S "$S" diff --no-pager <target>
+scripts/verify
 ```
 
-`chezmoi init` asks for the 1Password account ID (`op account list`) and keeps it in the local chezmoi config, out of this public repo.
+`scripts/verify` renders every target into a temporary home with a stub `op`, so it reads no secret. It then runs shellcheck, `zsh -n`, a parse of each TOML, JSON, and YAML file, and gitleaks. Add `--local` to list the targets that differ from the live home and to time shell startup.
 
-## Contributing to this repo
+[AGENTS.md](./AGENTS.md) has the full workflow. It applies to people and coding agents alike.
 
-This repo is public. Enable the gitleaks pre-commit hook once per clone so a staged secret blocks the commit:
+This repo is public. Turn on the gitleaks pre-commit hook once per clone, so a staged secret blocks the commit:
 
 ```shell
 git config core.hooksPath .githooks
 ```
 
-## Manual tasks (One-time per machine)
-
-- macOS
-  - Go to Keyboard shortcuts > switch Spotlight from `CMD + Space` to `Option + Space`.
-  - Log into SpiderOakOne.
-  - Run `mackup restore` once SpiderOakOne syncing finished.
-
-### TODOs
-
-- [ ] Instructions to import GPG keys
-
-### Installed Applications & Tools
-
-- macOS
-  - [Homebrew](https://brew.sh)
-  - [Homebrew Cask](https://github.com/Homebrew/homebrew-cask)
-  - [Mas](https://github.com/mas-cli/mas)
-  - [Chezmoi](https://chezmoi.io)
-  - [Raycast](https://www.raycast.com/) as launcher
-  - [kitty](https://sw.kovidgoyal.net/kitty/) as terminal
-  - [zsh](https://zsh.org) with [sheldon.cli](https://sheldon.cli.rs/) + [pure](https://github.com/sindresorhus/pure) prompt
-    - using chezmoi turned out to be amazing, because zsh config can run all the expensive evaluations when applying the dotfiles, hence making the shell starting time blazing fast
-  - [volta](https://volta.sh) as Node.js tool manager
-  - [tmux](https://github.com/tmux/tmux/)
-  - [macOS defaults](https://mths.be/macos)
-
-<details>
-  <summary><b>Notes</b></summary>
-
-### Apple Silicon
-
-- Yabai : Cannot use space switch commands (eg. `yabai -m space --focus 1`) even if SIP is disabled
-    <details>
-      <summary>Workaround</summary>
-
-  Setup native shortcut keys manually and use non-consuming shortcut settings (`->`) in `skhd`
-  ![image](https://user-images.githubusercontent.com/248741/111079897-a77e6380-852e-11eb-92d5-42f743dc3060.png)
-    </details>
-  </details>
-
-### Inspirations
+## Inspirations
 
 - [narze/dotfiles](https://github.com/narze/dotfiles)
 - [twpayne/dotfiles](https://github.com/twpayne/dotfiles)
-
