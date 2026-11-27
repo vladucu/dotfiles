@@ -22,6 +22,16 @@ After configuring 1Password, download and execute the [installation script](./in
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/vladucu/dotfiles/main/install.sh)"
 ```
 
+`chezmoi init` asks for the 1Password account ID (`op account list`) and keeps it in the local chezmoi config, out of this public repo.
+
+## Contributing to this repo
+
+This repo is public. Enable the gitleaks pre-commit hook once per clone so a staged secret blocks the commit:
+
+```shell
+git config core.hooksPath .githooks
+```
+
 ## Manual tasks (One-time per machine)
 
 - macOS

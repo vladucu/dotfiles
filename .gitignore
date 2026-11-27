@@ -1,0 +1,9 @@
+# This repo is public: keep local state and secrets out of it.
+.env
+.env.*
+.envrc
+.context/
+.claude/settings.local.json
+.pi/
+.ruby-lsp/
+.DS_Store
