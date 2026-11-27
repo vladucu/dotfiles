@@ -18,4 +18,15 @@ else
   skip "every formula is a canonical name (needs Homebrew's API cache)"
 fi
 
+# Homebrew 7 ignores formulae and casks from untrusted taps, so script 10 must
+# trust every owner/tap/name entry before mise installs it.
+script=$out/.chezmoiscripts/darwin/10-install-packages.sh
+want=$( { sed 's/^/--formula /' <<<"$formulae"; sed 's/^/--cask /' <<<"$casks"; } | grep -E ' [^/]+/[^/]+/[^/]+$' | sort)
+got=$(sed -n 's/^"\$brew" trust --quiet \(--[a-z]*\) "\(.*\)"$/\1 \2/p' "$script" | sort)
+eq "the list names third-party packages" "$( [[ -n $want ]] && echo yes)" yes
+eq "every third-party package is trusted" "$got" "$want"
+trust=$(grep -n 'trust --quiet' "$script" | tail -1 | cut -d: -f1)
+apply=$(grep -n 'bootstrap packages apply --yes' "$script" | head -1 | cut -d: -f1)
+eq "trust runs before mise installs" "$( (( ${trust:-0} > 0 && trust < ${apply:-0} )) && echo yes)" yes
+
 finish

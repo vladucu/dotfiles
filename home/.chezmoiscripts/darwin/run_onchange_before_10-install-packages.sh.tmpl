@@ -22,6 +22,22 @@ for tool in mise mas; do
 done
 mise="$(command -v mise)"
 
+# Homebrew 7 ignores formulae and casks from untrusted third-party taps, so
+# trust each owner/tap/name entry, not its whole tap. Trusting needs no tap and
+# is idempotent. Homebrew keeps trust under $XDG_CONFIG_HOME, which a new Mac
+# has not exported yet: pin it to where the shell will read it.
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+{{ range (.packages.darwin.brews | sortAlpha | uniq) -}}
+{{ if eq (len (splitList "/" .)) 3 -}}
+"$brew" trust --quiet --formula {{ . | quote }}
+{{ end -}}
+{{ end -}}
+{{ range (.packages.darwin.casks | sortAlpha | uniq) -}}
+{{ if eq (len (splitList "/" .)) 3 -}}
+"$brew" trust --quiet --cask {{ . | quote }}
+{{ end -}}
+{{ end -}}
+
 # This script runs before chezmoi writes ~/.config/mise, so apply the list from
 # its own config dir instead of the deployed conf.d file.
 config_dir="$(mktemp -d)"
