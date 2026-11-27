@@ -35,3 +35,13 @@ if (( ${+_ai_aligned_zsh_agent} )); then
     _agent_direnv
   fi
 fi
+
+# Telemetry and update-check opt-outs, for every shell and what it starts.
+# DO_NOT_TRACK (https://consoledonottrack.com) covers Claude Code (the same as
+# DISABLE_TELEMETRY; error reporting stays on), gh (`gh help environment`) and
+# Bun's crash reports. The rest are for tools that ignore it.
+export DO_NOT_TRACK=1
+export HOMEBREW_NO_ANALYTICS=1          # https://docs.brew.sh/Analytics
+export NEXT_TELEMETRY_DISABLED=1        # https://nextjs.org/telemetry
+export NPM_CONFIG_UPDATE_NOTIFIER=false # https://docs.npmjs.com/cli/v11/using-npm/config#update-notifier
+export PNPM_CONFIG_UPDATE_NOTIFIER=false # https://pnpm.io/settings/other#updatenotifier
