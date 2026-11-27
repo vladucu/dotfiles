@@ -60,9 +60,9 @@ fzf-history-widget-in-tmux-popup() {
   fi
 }
 
-# Register the widget and bind to Ctrl+R
+# ~/.local/share/shell/fzf/keybinding.zsh binds it to Ctrl+R, after fzf's own
+# bindings, which load deferred.
 zle -N fzf-history-widget-in-tmux-popup
-bindkey '^r' fzf-history-widget-in-tmux-popup
 
 # zoxide and direnv print the same hook in every environment, so it is baked
 # at apply time.

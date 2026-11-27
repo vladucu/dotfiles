@@ -18,7 +18,9 @@ Use the words in [GLOSSARY.md](./GLOSSARY.md): **source state**, **target**, **t
 
    The step is done when `cat` shows the file you meant and `diff` shows only your change.
 
-4. Run `scripts/verify`. It renders every target into a temp home with a stub `op`, so it reads no secret, then runs shellcheck, `zsh -n`, a parse of each TOML, JSON and YAML file, and gitleaks. The lander runs it too. The step is done when it exits 0.
+4. Run `scripts/verify`. It renders every target into a temp home with a stub `op`, so it reads no secret, then runs shellcheck, `zsh -n`, a parse of each TOML, JSON and YAML file, the behaviour tests in `tests/`, and gitleaks. The lander runs it too. The step is done when it exits 0.
+
+   Every fixed bug gets a test in `tests/` that fails without the fix: one small script per behaviour, on `tests/lib.bash`. `tests/run <name>` runs one.
 
 `diff` and `cat` print a secret target's value: `.npmrc`, `.gemrc`, the ssh keys, and every `encrypted_*` file. Check those with `chezmoi -S "$S" status <target>`, which names drift without printing content.
 
@@ -38,7 +40,8 @@ A live file the source state stops managing stays in `~`: chezmoi never deletes 
 
 - `home/.chezmoiscripts/darwin/` holds the install scripts. The `run_onchange_` package scripts render `home/.chezmoidata/packages.yaml` into their body, so a change to that list reinstalls packages on the next apply. Script 10 installs the list with `mise bootstrap packages apply`, through `home/.chezmoitemplates/bootstrap-packages.toml`. mise resolves no Homebrew aliases, so list canonical names (`gnupg`, not `gpg`) and write third-party taps as `owner/tap/name`. `mise bootstrap packages status` shows what is missing, from the same list deployed to `~/.config/mise/conf.d/bootstrap-darwin.toml`. The root `Brewfile` is a `brew bundle dump` that nothing installs from.
 - The source makes `~/.config/karabiner/karabiner.json` a symlink to `data/karabiner/karabiner.json`, so Karabiner's edits land in the repo. Karabiner can replace the symlink with a plain file, and then `diff` shows the whole file as drift. Ask Vlad which copy wins before you touch either.
-- A non-interactive zsh that an agent starts behaves like bash and runs mise's shims. `home/dot_zshenv` detects the agent from its variables: Claude Code, Codex, Pi, and `ULTIMATE_PROJECT` for every process Ultimate starts. Interactive shells and zsh scripts stay plain zsh. The vendored `home/dot_local/bin/executable_ai-aligned-zsh` comes from upstream; change its behaviour from `.zshenv`, not by editing the file. `scripts/verify` checks both in a rendered temp home.
+- A non-interactive zsh that an agent starts behaves like bash and runs mise's shims. `home/dot_zshenv` detects the agent from its variables: Claude Code, Codex, Pi, and `ULTIMATE_PROJECT` for every process Ultimate starts. Interactive shells and zsh scripts stay plain zsh. The vendored `home/dot_local/bin/executable_ai-aligned-zsh` comes from upstream; change its behaviour from `.zshenv`, not by editing the file. `tests/agent-shell.sh` checks both in a rendered temp home.
+- zsh-defer runs each deferred file under `emulate -L zsh`, so a `setopt` there is undone when the file ends. Set options in `init.zsh`, which `.zshrc` inlines.
 - `~/.tmux/plugins/tpm` is an archive from `home/.chezmoiexternal.toml`, replaced whole on refresh. Change the URL there to change it.
 
 ## Secrets

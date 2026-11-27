@@ -1,0 +1,29 @@
+#!/bin/bash
+# Run the behaviour tests against one render of the source state.
+#
+#   tests/run                       every tests/*.sh
+#   tests/run git-config private-files   the named ones
+#
+# Each test runs on its own, keeps going after a failed check, and exits
+# non-zero if any failed. This exits non-zero if any test did. scripts/verify
+# runs it with DOTFILES_RENDER set to the render it already made.
+set -uo pipefail
+cd "$(dirname "$0")"
+
+if [[ -z ${DOTFILES_RENDER:-} ]]; then
+  pass() { :; }
+  fail() { printf 'FAIL %s\n' "$*"; }
+  . ../scripts/render.bash
+  DOTFILES_RENDER=$(mktemp -d)
+  trap 'rm -rf "$DOTFILES_RENDER"' EXIT
+  render "$DOTFILES_RENDER" || exit 1
+fi
+export DOTFILES_RENDER
+
+tests=("$@")
+((${#tests[@]})) || tests=(*.sh)
+failed=0
+for t in "${tests[@]}"; do
+  ./"${t%.sh}.sh" || failed=1
+done
+exit $failed
