@@ -26,13 +26,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/home" "$tmp/out" "$tmp/sheldon"
 
-# Templates run sheldon, which writes its lock file and plugin repos. Point it
-# at a copy so the render never touches the live home.
-unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
-export SHELDON_CONFIG_DIR=$tmp/sheldon SHELDON_DATA_DIR=$tmp/sheldon-data
+# Templates run sheldon, which writes its lock file and plugin repos. The
+# render points it at a copy so it never touches the live home.
 if [[ -d $HOME/.local/share/sheldon ]]; then
-  cp -cR "$HOME/.local/share/sheldon" "$SHELDON_DATA_DIR" 2>/dev/null ||
-    cp -R "$HOME/.local/share/sheldon" "$SHELDON_DATA_DIR"
+  cp -cR "$HOME/.local/share/sheldon" "$tmp/sheldon-data" 2>/dev/null ||
+    cp -R "$HOME/.local/share/sheldon" "$tmp/sheldon-data"
 fi
 
 cat >"$tmp/op" <<'EOF'
@@ -62,15 +60,18 @@ command = "$tmp/op"
 EOF
 
 cm() {
-  HOME=$tmp/home chezmoi --config "$tmp/chezmoi.toml" --persistent-state "$tmp/state.boltdb" \
+  env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME \
+    SHELDON_CONFIG_DIR="$tmp/sheldon" SHELDON_DATA_DIR="$tmp/sheldon-data" \
+    HOME="$tmp/home" chezmoi --config "$tmp/chezmoi.toml" --persistent-state "$tmp/state.boltdb" \
     --source "$src" --destination "$tmp/home" --no-tty "$@" 2> >(grep -v 'config file template has changed' >&2)
 }
 
 # 1. Render: the config template, then every target and script.
 # sheldon reads its config and its local plugin dir, ~/.local/share/shell.
-cm execute-template --file "$src/private_dot_config/sheldon/plugins.toml.tmpl" >"$SHELDON_CONFIG_DIR/plugins.toml"
+# A failure here shows up again in the full render below.
+cm execute-template --file "$src/private_dot_config/sheldon/plugins.toml.tmpl" >"$tmp/sheldon/plugins.toml" 2>/dev/null || true
 mkdir -p "$tmp/home/.local/share"
-cm apply --exclude=scripts,encrypted,externals "$tmp/home/.local/share/shell"
+cm apply --exclude=scripts,encrypted,externals "$tmp/home/.local/share/shell" 2>/dev/null || true
 if cm execute-template --init --file "$src/.chezmoi.toml.tmpl" </dev/null >"$tmp/out/chezmoi.toml"; then
   pass "render .chezmoi.toml.tmpl"
 else
