@@ -54,7 +54,6 @@ packages:
       - "tree-sitter"
       - "hashicorp/tap/vault"
       - "wget"
-      - "asmvik/formulae/yabai"
       - "zoxide"
       - "zsh"
     casks:
