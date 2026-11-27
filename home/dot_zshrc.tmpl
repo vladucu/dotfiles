@@ -1,4 +1,3 @@
-{{ if eq .chezmoi.os "darwin" -}}
 #!/usr/bin/env zsh
 
 # Uncomment to profile startup
@@ -6,11 +5,8 @@
 
 {{ include "dot_local/share/shell/init.zsh" }}
 
-{{ $sheldon := or (lookPath "/opt/homebrew/bin/sheldon") (lookPath "/usr/local/bin/sheldon") -}}
-{{ if $sheldon -}}
-# Source sheldon plugins
-{{   output $sheldon "--quiet" "source" | trim }}
-{{- end }}
+# Plugins, as `sheldon source` printed them at apply time
+{{ output "/opt/homebrew/bin/sheldon" "--quiet" "source" | trim }}
 
 
 
@@ -68,37 +64,34 @@ fzf-history-widget-in-tmux-popup() {
 zle -N fzf-history-widget-in-tmux-popup
 bindkey '^r' fzf-history-widget-in-tmux-popup
 
-{{ $zoxide := or (lookPath "/opt/homebrew/bin/zoxide") (lookPath "/usr/local/bin/zoxide") -}}
-{{ if $zoxide -}}
-# Source zoxide 
-{{   output $zoxide "init" "zsh" | trim }}
-{{- end }}
+# zoxide and direnv print the same hook in every environment, so it is baked
+# at apply time.
+{{ output "/opt/homebrew/bin/zoxide" "init" "zsh" | trim }}
 
-{{ $direnv := or (lookPath "/opt/homebrew/bin/direnv") (lookPath "/usr/local/bin/direnv") -}}
-{{ if $direnv -}}
-# Source direnv
-{{   output $direnv "hook" "zsh" | trim }}
-{{- end }}
+{{ output "/opt/homebrew/bin/direnv" "hook" "zsh" | trim }}
 
-{{ $mise := or (lookPath "/opt/homebrew/bin/mise") (lookPath "/usr/local/bin/mise") -}}
-{{ if $mise -}}
-# Mise
-# https://mise.jdx.dev/
-# NOTE: Using runtime eval instead of chezmoi `output` to avoid baking the current
-# PATH into the compiled .zshrc.
-# Unset inherited __MISE_ORIG_PATH so mise recaptures the clean PATH.
+# Mise (https://mise.jdx.dev/) stays a runtime eval: its output embeds the
+# current PATH. Unset inherited __MISE_ORIG_PATH so mise recaptures the clean PATH.
+# At a prompt, activation (~60 ms) runs after the first prompt, or before the
+# first command if that comes sooner, so every command sees mise's PATH and env.
 unset __MISE_ORIG_PATH __MISE_DIFF __MISE_SESSION
-eval "$({{ $mise }} activate zsh)"
-
-# There's an issue with `mise` which overwrites the PATH and this is removed from local/share/shell/path.zsh.tmpl.
-# For now, adding manually after mise to fix this.
-path+=$HOME/.cache/.bun/bin
-{{- end }}
+_mise_activate() {
+  add-zsh-hook -d preexec _mise_activate
+  (( ${+functions[_mise_hook]} )) || eval "$(/opt/homebrew/bin/mise activate zsh)"
+}
+if [[ -o zle && -z $ZSH_EXECUTION_STRING ]]; then
+  add-zsh-hook preexec _mise_activate
+  zsh-defer -mp _mise_activate
+else
+  _mise_activate
+fi
 
 ulimit -S -n 65536
 ulimit -H -n 200000
 
-{{ end -}}
+# `zsh -i -c` and a shell reading a script run no prompt or preexec: wait for
+# the Keychain secrets here.
+[[ -n $ZSH_EXECUTION_STRING || ! -o zle ]] && _secrets_load
 
 
 {{/* vim: set filetype=zsh: */}}
