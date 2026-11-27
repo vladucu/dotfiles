@@ -1,9 +1,12 @@
 #!/bin/bash
 # Install the herdr plugins that ~/.config/herdr/config.toml relies on, each
 # only when missing: herdr-bar (command bar, bound to prefix+f) and
-# herdr-terminal-notifier (clickable macOS notifications for agent state).
+# herdr-focus-notify (clickable macOS notifications that focus the agent pane,
+# sent through alerter; its .env comes from the source state).
+# herdr-focus-notify builds with cargo on install, and nothing in an apply
+# installs mise's rust, so on a new Mac run `mise install` first or retry.
 # The first notification needs a one-time "Allow Notifications" grant for
-# herdr in System Settings -> Notifications; that cannot be scripted.
+# alerter in System Settings -> Notifications; that cannot be scripted.
 set -eufo pipefail
 
 {{ template "utils" }}
@@ -30,5 +33,5 @@ while read -r id repo; do
   fi
 done <<'EOF'
 herdr-bar jeffarese/herdr-bar
-dot.terminal-notifier dot/herdr-terminal-notifier
+herdr-focus-notify yankewei/herdr-focus-notify
 EOF
