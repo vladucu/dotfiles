@@ -14,7 +14,7 @@
   {{- end }}
 
   COMMONLY USED PROGRAMS:
-  - brew, gpg, sheldon, zoxide, direnv, mise, thefuck, op, jj, yabai, skhd
+  - brew, gpg, sheldon, zoxide, direnv, mise, op, jj, yabai, skhd
 
   WHY THIS PATTERN:
   - /opt/homebrew/bin = Apple Silicon (M1/M2/M3) Homebrew location
