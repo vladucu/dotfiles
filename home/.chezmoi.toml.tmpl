@@ -16,6 +16,8 @@
 {{- $computer_name := "vladucu's macbook" -}}
 {{- $hostname := "vladucu" -}}
 {{- $gpg_recipient := "9F2DA28BEC99BC96" -}}
+{{/* Kept in local config data, out of this public repo */}}
+{{- $onepassword_account := get . "onepassword_account" | default "" -}}
 {{- $theme := "catppuccin-mocha" -}}
 {{- "" -}}
 
@@ -53,6 +55,10 @@
 {{-     $gpg_recipient = promptString "GPG Recipient" $gpg_recipient -}}
 {{-   end -}}
 
+{{-   if not $onepassword_account -}}
+{{-     $onepassword_account = promptString "1Password account ID (op account list)" -}}
+{{-   end -}}
+
 {{-   if hasKey . "theme" -}}
 {{-     $theme = .theme -}}
 {{-   else -}}
@@ -86,10 +92,10 @@ computer_name = {{ $computer_name | quote }}
 hostname = {{ $hostname | quote }}
 smile = {{ $smile }}
 theme = {{ $theme | quote }}
-onepassword_account = "44TQRXVOJ5CR3BULYTHWSHDLAI"
+onepassword_account = {{ $onepassword_account | quote }}
 gpg_recipient = {{ $gpg_recipient | quote }}
 # Secrets - fetched once from 1Password, used across templates
-github_token = {{ onepasswordRead "op://Personal/GITHUB_TOKEN PAT/token" "44TQRXVOJ5CR3BULYTHWSHDLAI" | quote }}
+github_token = {{ onepasswordRead "op://Personal/GITHUB_TOKEN PAT/token" $onepassword_account | quote }}
 
 [gpg]
 recipient = {{ $gpg_recipient | quote }}
