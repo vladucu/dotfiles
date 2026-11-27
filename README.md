@@ -29,13 +29,14 @@ Vlad's macOS setup, managed with [chezmoi](https://chezmoi.io). It supports Appl
 
 4. Answer the `chezmoi init` prompts. It asks for your name and email, the computer name, the GPG key, the 1Password account ID (from `op account list`), the theme, and whether this Mac needs Smile's secrets. The answers stay in `~/.config/chezmoi/chezmoi.toml`, outside this public repo.
 
-The first apply runs the scripts in `home/.chezmoiscripts/darwin/`. They install Homebrew, Rosetta 2, nix, and the package list. Then they clone agent-config, rebuild the bat cache, and set the macOS defaults.
+The first apply runs the scripts in `home/.chezmoiscripts/darwin/`. They install Homebrew, Rosetta 2, nix, and the package list, which includes gnupg. Then they clone agent-config, rebuild the bat cache, and set the macOS defaults.
 
-Afterwards, do these steps by hand:
+The gpg-encrypted `encrypted_*` files fail on the first apply, because the new Mac has no GPG key yet. `install.sh` passes `--keep-going`, so every other target still applies. Afterwards, do these steps by hand:
 
-- Run `sync-secrets` to copy the shell secrets into the Keychain.
-- In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
-- Import your GPG key.
+1. Import your GPG private key with `gpg --import`.
+2. Run `chezmoi apply` again to write the encrypted files.
+3. Run `sync-secrets` to copy the shell secrets into the Keychain.
+4. In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
 
 ## Change the dotfiles
 
