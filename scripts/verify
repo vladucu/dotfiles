@@ -23,8 +23,17 @@ for tool in chezmoi shellcheck zsh gitleaks; do
 done
 
 tmp=$(mktemp -d)
-trap '[[ -n ${VERIFY_KEEP:-} ]] || rm -rf "$tmp"' EXIT; [[ -n ${VERIFY_KEEP:-} ]] && echo "$tmp"
-mkdir "$tmp/home" "$tmp/out"
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/home" "$tmp/out" "$tmp/sheldon"
+
+# Templates run sheldon, which writes its lock file and plugin repos. Point it
+# at a copy so the render never touches the live home.
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
+export SHELDON_CONFIG_DIR=$tmp/sheldon SHELDON_DATA_DIR=$tmp/sheldon-data
+if [[ -d $HOME/.local/share/sheldon ]]; then
+  cp -cR "$HOME/.local/share/sheldon" "$SHELDON_DATA_DIR" 2>/dev/null ||
+    cp -R "$HOME/.local/share/sheldon" "$SHELDON_DATA_DIR"
+fi
 
 cat >"$tmp/op" <<'EOF'
 #!/bin/sh
@@ -58,9 +67,14 @@ cm() {
 }
 
 # 1. Render: the config template, then every target and script.
-if cm execute-template --init --file "$src/.chezmoi.toml.tmpl" </dev/null >/dev/null; then
+# sheldon reads its config and its local plugin dir, ~/.local/share/shell.
+cm execute-template --file "$src/private_dot_config/sheldon/plugins.toml.tmpl" >"$SHELDON_CONFIG_DIR/plugins.toml"
+mkdir -p "$tmp/home/.local/share"
+cm apply --exclude=scripts,encrypted,externals "$tmp/home/.local/share/shell"
+if cm execute-template --init --file "$src/.chezmoi.toml.tmpl" </dev/null >"$tmp/out/chezmoi.toml"; then
   pass "render .chezmoi.toml.tmpl"
 else
+  rm -f "$tmp/out/chezmoi.toml"
   fail "render .chezmoi.toml.tmpl"
 fi
 if cm archive --exclude=encrypted,externals --refresh-externals=never --output "$tmp/archive.tar" &&
@@ -68,13 +82,17 @@ if cm archive --exclude=encrypted,externals --refresh-externals=never --output "
   pass "render $(tar -tf "$tmp/archive.tar" | grep -cv '/$') targets and scripts"
 else
   fail "render targets"
+  # Render what still renders, so one broken template hides no other check.
+  cm --keep-going apply --exclude=encrypted,externals,scripts --refresh-externals=never >/dev/null 2>&1 || true
+  cp -R "$tmp/home/." "$tmp/out"
 fi
 
-# 2. Lint each rendered shell file by its shebang, plus the repo's own scripts.
+# 2. Lint every rendered shell file, by shebang or extension, plus the repo's own scripts.
 shell_files=()
-while IFS= read -r f; do shell_files+=("$f"); done < <(
-  cd "$tmp/out" && find .chezmoiscripts .local/bin .local/share/shell .zshenv .zprofile .zshrc -type f 2>/dev/null
-)
+while IFS= read -r f; do
+  case $f in *.zsh | *.sh | .zshenv | .zprofile | .zshrc) ;; *) head -n 1 "$tmp/out/$f" | grep -q '^#!.*sh' || continue ;; esac
+  shell_files+=("$f")
+done < <(cd "$tmp/out" && find . -type f | sed 's|^\./||' | sort)
 for f in install.sh .githooks/pre-commit scripts/verify home/.install-password-manager.sh; do
   shell_files+=("$repo/$f")
 done
@@ -88,7 +106,9 @@ for f in "${shell_files[@]}"; do
     out=$(zsh -n "$path" 2>&1) && ok=true || ok=false
   else
     check=shellcheck
-    out=$(bash -n "$path" 2>&1 && shellcheck --severity=error --format=gcc "$path" 2>&1) && ok=true || ok=false
+    dialect=--shell=bash
+    [[ $first == '#!'* ]] && dialect=
+    out=$(bash -n "$path" 2>&1 && shellcheck ${dialect:+"$dialect"} --severity=error --format=gcc "$path" 2>&1) && ok=true || ok=false
   fi
   if $ok; then
     pass "$check $name"
