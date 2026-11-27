@@ -1,0 +1,34 @@
+#!/bin/bash
+# Install the herdr plugins that ~/.config/herdr/config.toml relies on, each
+# only when missing: herdr-bar (command bar, bound to prefix+f) and
+# herdr-terminal-notifier (clickable macOS notifications for agent state).
+# The first notification needs a one-time "Allow Notifications" grant for
+# herdr in System Settings -> Notifications; that cannot be scripted.
+set -eufo pipefail
+
+{{ template "utils" }}
+
+title "[60 - herdr - Plugins]"
+
+# chezmoi runs scripts with the PATH it started with, which on a new Mac
+# lacks Homebrew.
+eval "$(/opt/homebrew/bin/brew shellenv)"
+for tool in herdr jq; do
+  command -v "$tool" >/dev/null || fail_exit "$tool not found. Install it (script 10), then rerun chezmoi apply."
+done
+
+installed=$(herdr plugin list --json | jq -r '.result.plugins[].plugin_id')
+
+# plugin id, then the GitHub repo it installs from
+while read -r id repo; do
+  if grep -qx "$id" <<<"$installed"; then
+    info "$id already installed"
+  elif herdr plugin install --yes "$repo"; then
+    success "$id installed"
+  else
+    warn "Could not install $id. Retry with: herdr plugin install $repo"
+  fi
+done <<'EOF'
+herdr-bar jeffarese/herdr-bar
+dot.terminal-notifier dot/herdr-terminal-notifier
+EOF

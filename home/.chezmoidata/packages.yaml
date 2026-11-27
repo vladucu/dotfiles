@@ -27,6 +27,7 @@ packages:
       - "git"
       - "gnupg"
       - "helm"
+      - "herdr"
       - "hunk" # pager in git and jj config
       - "jj"
       - "jq"
