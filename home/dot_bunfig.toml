@@ -1,2 +1,7 @@
+# No crash reports to bun.report. Bun reads the global file only for package
+# manager commands (bun install, bunx, ...); `bun run` reads a project's own.
+# https://bun.com/docs/runtime/bunfig#telemetry
+telemetry = false
+
 [install]
 minimumReleaseAge = 604800 # 7 days in seconds
