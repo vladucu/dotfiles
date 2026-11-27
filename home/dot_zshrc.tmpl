@@ -4,12 +4,12 @@
 # Uncomment to profile startup
 # zmodload zsh/zprof
 
-{{ include (joinPath .chezmoi.homeDir ".local/share/shell/init.zsh") }}
+{{ include "dot_local/share/shell/init.zsh" }}
 
 {{ $sheldon := or (lookPath "/opt/homebrew/bin/sheldon") (lookPath "/usr/local/bin/sheldon") -}}
 {{ if $sheldon -}}
 # Source sheldon plugins
-{{   output $sheldon "source" | trim }}
+{{   output $sheldon "--quiet" "source" | trim }}
 {{- end }}
 
 

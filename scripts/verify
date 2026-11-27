@@ -1,0 +1,150 @@
+#!/bin/bash
+# Check the source state without touching the live home.
+#
+#   scripts/verify           render every target into a temp dir and lint it
+#   scripts/verify --local   also name drifted targets and time shell startup
+#
+# The render reads no secret: a stub `op` answers every onepasswordRead with a
+# placeholder, and encrypted files are skipped. --local reads this Mac's live
+# home and gpg key, never 1Password, and prints target names, never content.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+src=$repo/home
+local_checks=false
+[[ ${1:-} == --local ]] && local_checks=true
+
+failed=0
+fail() { printf 'FAIL %s\n' "$*"; failed=1; }
+pass() { printf 'ok   %s\n' "$*"; }
+
+for tool in chezmoi shellcheck zsh gitleaks; do
+  command -v "$tool" >/dev/null || { echo "verify needs $tool (brew install $tool)" >&2; exit 2; }
+done
+
+tmp=$(mktemp -d)
+trap '[[ -n ${VERIFY_KEEP:-} ]] || rm -rf "$tmp"' EXIT; [[ -n ${VERIFY_KEEP:-} ]] && echo "$tmp"
+mkdir "$tmp/home" "$tmp/out"
+
+cat >"$tmp/op" <<'EOF'
+#!/bin/sh
+case "$1" in
+  account) echo '[{"url":"stub.1password.com","email":"op@example.com","user_uuid":"USER","account_uuid":"verify"}]' ;;
+  read) printf 'VERIFY-PLACEHOLDER' ;;
+  *) echo 2.30.0 ;;
+esac
+EOF
+chmod +x "$tmp/op"
+
+cat >"$tmp/chezmoi.toml" <<EOF
+[data]
+name = "Verify"
+email = "verify@example.com"
+computer_name = "verify"
+hostname = "verify"
+smile = true
+theme = "catppuccin-mocha"
+onepassword_account = "verify"
+gpg_recipient = "verify"
+github_token = "VERIFY-PLACEHOLDER"
+
+[onepassword]
+command = "$tmp/op"
+EOF
+
+cm() {
+  HOME=$tmp/home chezmoi --config "$tmp/chezmoi.toml" --persistent-state "$tmp/state.boltdb" \
+    --source "$src" --destination "$tmp/home" --no-tty "$@" 2> >(grep -v 'config file template has changed' >&2)
+}
+
+# 1. Render: the config template, then every target and script.
+if cm execute-template --init --file "$src/.chezmoi.toml.tmpl" </dev/null >/dev/null; then
+  pass "render .chezmoi.toml.tmpl"
+else
+  fail "render .chezmoi.toml.tmpl"
+fi
+if cm archive --exclude=encrypted,externals --refresh-externals=never --output "$tmp/archive.tar" &&
+  tar -xf "$tmp/archive.tar" -C "$tmp/out"; then
+  pass "render $(tar -tf "$tmp/archive.tar" | grep -cv '/$') targets and scripts"
+else
+  fail "render targets"
+fi
+
+# 2. Lint each rendered shell file by its shebang, plus the repo's own scripts.
+shell_files=()
+while IFS= read -r f; do shell_files+=("$f"); done < <(
+  cd "$tmp/out" && find .chezmoiscripts .local/bin .local/share/shell .zshenv .zprofile .zshrc -type f 2>/dev/null
+)
+for f in install.sh .githooks/pre-commit scripts/verify home/.install-password-manager.sh; do
+  shell_files+=("$repo/$f")
+done
+for f in "${shell_files[@]}"; do
+  path=$f
+  [[ $f == /* ]] || path=$tmp/out/$f
+  name=${f#"$repo"/}
+  first=$(head -n 1 "$path")
+  if [[ $first == *zsh* || $name == *.zsh || $name == .z* ]]; then
+    zsh -n "$path" 2>&1 | sed "s|$path|$name|" | grep . && fail "zsh -n $name" || pass "zsh -n $name"
+  else
+    if out=$(bash -n "$path" 2>&1 && shellcheck --severity=error --format=gcc "$path" 2>&1); then
+      pass "shellcheck $name"
+    else
+      printf '%s\n' "${out//$path/$name}"
+      fail "shellcheck $name"
+    fi
+  fi
+done
+
+# 3. Parse rendered structured files.
+while IFS= read -r f; do
+  case $f in
+    *.toml) fn=fromToml ;;
+    *.json) fn=fromJson ;;
+    *.yml | *.yaml) fn=fromYaml ;;
+    *) continue ;;
+  esac
+  if cm execute-template "{{ \$_ := include \"$tmp/out/$f\" | $fn }}" >/dev/null 2>"$tmp/parse.err"; then
+    pass "parse $f"
+  else
+    sed 's/^/     /' "$tmp/parse.err"
+    fail "parse $f"
+  fi
+done < <(cd "$tmp/out" && find . -type f \( -name '*.toml' -o -name '*.json' -o -name '*.yml' -o -name '*.yaml' \) | sed 's|^\./||' | sort)
+
+# 4. No secret in the repo's history.
+if gitleaks git --redact --no-banner --log-level=error "$repo" >/dev/null 2>"$tmp/leaks"; then
+  pass "gitleaks"
+else
+  cat "$tmp/leaks"
+  fail "gitleaks"
+fi
+
+if $local_checks; then
+  # 5. Drift: `chezmoi status` names targets and never prints their content.
+  # 1Password templates are skipped so no prompt appears; check one by name with
+  # `chezmoi status <target>` once 1Password is unlocked.
+  drift=$(chezmoi --source "$src" status --skip-secrets --include=files,symlinks --exclude=scripts,externals 2>/dev/null)
+  if [[ -n $drift ]]; then
+    printf '%s\n' "$drift" | sed 's/^/     /'
+    fail "drift in $(printf '%s\n' "$drift" | wc -l | tr -d ' ') targets (column 1: live changed, column 2: apply would change)"
+  else
+    pass "no drift"
+  fi
+
+  # 6. Interactive shell startup, median of 5, against the live home.
+  budget=${VERIFY_STARTUP_MS:-1000}
+  times=()
+  for _ in 1 2 3 4 5; do
+    start=$(perl -MTime::HiRes=time -e 'printf "%d", time*1000')
+    zsh -i -c exit >/dev/null 2>&1 </dev/null
+    times+=($(($(perl -MTime::HiRes=time -e 'printf "%d", time*1000') - start)))
+  done
+  median=$(printf '%s\n' "${times[@]}" | sort -n | sed -n 3p)
+  if ((median <= budget)); then
+    pass "zsh startup ${median} ms (budget ${budget} ms)"
+  else
+    fail "zsh startup ${median} ms (budget ${budget} ms)"
+  fi
+fi
+
+exit $failed
