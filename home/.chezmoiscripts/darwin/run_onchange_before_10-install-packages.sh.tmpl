@@ -12,10 +12,17 @@ title "[10 - macOS - Packages]"
 brew=/opt/homebrew/bin/brew
 [ -x "$brew" ] || brew=/usr/local/bin/brew
 
-mise="$(dirname "$brew")/mise"
-if [ ! -x "$mise" ]; then
-  "$brew" install mise
-fi
+# Script 01's PATH does not reach this script. mise finds mas on PATH, and
+# skips every mas: entry without it.
+eval "$("$brew" shellenv)"
+
+for tool in mise mas; do
+  if ! command -v "$tool" >/dev/null && ! "$brew" install "$tool"; then
+    warn "Could not install $tool, skipping packages. Install it, then run: mise bootstrap packages apply"
+    exit 0
+  fi
+done
+mise="$(command -v mise)"
 
 # This script runs before chezmoi writes ~/.config/mise, so apply the list from
 # its own config dir instead of the deployed conf.d file.
@@ -30,5 +37,5 @@ EOF
 if MISE_CONFIG_DIR="$config_dir" "$mise" -C "$config_dir" bootstrap packages apply --yes; then
   success "Packages install successful!"
 else
-  warn "Some packages failed. Check with: mise bootstrap packages status"
+  warn "Some packages failed. Check with: mise bootstrap packages status, retry with: mise bootstrap packages apply"
 fi
