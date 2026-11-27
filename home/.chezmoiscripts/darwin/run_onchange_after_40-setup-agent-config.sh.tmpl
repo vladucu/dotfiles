@@ -6,6 +6,11 @@ set -eufo pipefail
 
 title "[40 - Agent Config - Setup]"
 
+# chezmoi runs scripts with the PATH it started with, which on a new Mac
+# lacks Homebrew.
+eval "$(/opt/homebrew/bin/brew shellenv)"
+command -v ghq >/dev/null || fail_exit "ghq not found. Install it (script 10), then rerun chezmoi apply."
+
 REPO_PATH=$(ghq list -p -e vladucu/agent-config 2>/dev/null || true)
 if [ -z "$REPO_PATH" ]; then
   ghq get vladucu/agent-config
