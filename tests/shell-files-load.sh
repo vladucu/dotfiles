@@ -13,7 +13,7 @@ while IFS= read -r f; do
     s/^(function )?([A-Za-z_][A-Za-z0-9_-]*) ?\(\) *\{.*/function:\2/p' "$file")
   [[ -n $names ]] || continue
   # shellcheck disable=SC2016 # zsh expands it, not this script
-  missing=$(env -i HOME="$home" PATH=/usr/bin:/bin zsh -f -i -c '
+  missing=$(env -i HOME="$home" PATH="$tmp/bin:/usr/bin:/bin" zsh -f -i -c '
     source ~/.local/share/shell/init.zsh
     source $1 >/dev/null 2>&1
     for kind name in ${(s.:.)${(pj.:.)${(f)2}}}; do

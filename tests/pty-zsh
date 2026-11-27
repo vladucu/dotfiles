@@ -4,9 +4,9 @@
     tests/pty-zsh 'print -r -- $KEYMAP'
 
 Starts a login `zsh -i`, as a terminal does, with the caller's environment and
-directory, waits until the
-shell has gone quiet after its first prompt (zsh-defer loads deferred files
-only while zle is idle), types the command, and prints what it printed.
+directory. zsh-defer loads deferred files only while zle is idle, so this waits
+for DEFERRED42, which the .zshrc under test prints from its last deferred task,
+then types the command and prints what it printed.
 """
 import fcntl
 import os
@@ -32,16 +32,6 @@ def read_until(fd, done, deadline):
     return buf
 
 
-def quiet(fd, seconds, deadline):
-    """Read until nothing arrives for `seconds`."""
-    while time.monotonic() < deadline:
-        if not select.select([fd], [], [], seconds)[0]:
-            return
-        if not os.read(fd, 65536):
-            raise TimeoutError("zsh exited before its first prompt")
-    raise TimeoutError("zsh never went quiet")
-
-
 def main():
     pid, fd = pty.fork()
     if pid == 0:
@@ -50,8 +40,7 @@ def main():
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 1000, 0, 0))
     try:
         deadline = time.monotonic() + 15
-        read_until(fd, len, deadline)
-        quiet(fd, 1, deadline)
+        read_until(fd, lambda b: b"DEFERRED42" in b, deadline)
         # The markers are computed, so the terminal's echo of the typed line never matches.
         os.write(fd, f" print -r -- BEGIN$((40+2)); {sys.argv[1]}; print -r -- END$((40+2))\r".encode())
         buf = read_until(fd, lambda b: b"END42" in b, deadline)
