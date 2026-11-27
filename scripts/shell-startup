@@ -38,7 +38,7 @@ FIRST = {
 # Checked once the deferred queue has drained.
 IDLE = {
     "config.zsh": "${+aliases[md]}",
-    "keybinding.zsh": "${+widgets[history-substring-search-down]}",
+    "keybinding.zsh": '${(M)${(z)$(bindkey "^j")}[2]:#history-substring-search-down}',
     "fzf keybinding": "${+widgets[fzf-history-widget]}",
     "you-should-use": "${+functions[enable_you_should_use]}",
     "zimfw/utility": "${+aliases[lt]}",
