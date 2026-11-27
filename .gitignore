@@ -4,6 +4,10 @@
 .envrc
 .context/
 .claude/settings.local.json
+# The global ignore hides .claude/; track only its skill links.
+!.claude/
+.claude/*
+!.claude/skills/
 .pi/
 .ruby-lsp/
 .DS_Store
