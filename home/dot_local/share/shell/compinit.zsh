@@ -1,40 +1,21 @@
 #!/usr/bin/env zsh
 
-# Add user-managed completion functions before initializing compinit.
-fpath=(~/.zsh/completions $fpath)
+autoload -U compinit
 
-# Load all stock functions (from $fpath files) called below.
-autoload -U compaudit compinit
+# Agent shells get their own dump: their fpath differs, and one shared dump
+# would be rebuilt every time the other kind of shell starts.
+ZSH_COMPDUMP=$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION
+(( ${+CLAUDECODE} + ${+PI_SESSION_ID} + ${+CODEX_THREAD_ID} )) && ZSH_COMPDUMP+=-agent
+[[ -d $ZSH_COMPDUMP:h ]] || mkdir -p $ZSH_COMPDUMP:h
 
-# Figure out the SHORT hostname
-if [[ "$OSTYPE" = darwin* ]]; then
-  # macOS's $HOST changes with dhcp, etc. Use ComputerName if possible.
-  SHORT_HOST=$(scutil --get ComputerName 2>/dev/null) || SHORT_HOST=${HOST/.*/}
-else
-  SHORT_HOST=${HOST/.*/}
-fi
-
-# Save the location of the current completion dump file.
-ZSH_COMPDUMP="${ZDOTDIR:-${HOME}}/.zcompdump-${SHORT_HOST}-${ZSH_VERSION}"
-
-# Construct zcompdump metadata, we will rebuild the Zsh compdump if either
-# this file changes or the fpath changes.
-zcompdump_revision="#revision: $(sha1sum $0:A)"
+# -C skips the scan for new completion functions, so rebuild the dump when
+# fpath changes. The last line of the dump records the fpath it was built from.
 zcompdump_fpath="#fpath: $fpath"
-
-# Delete the zcompdump file if zcompdump metadata changed
-if ! command grep -q -Fx "$zcompdump_revision" "$ZSH_COMPDUMP" 2>/dev/null \
-   || ! command grep -q -Fx "$zcompdump_fpath" "$ZSH_COMPDUMP" 2>/dev/null; then
+if [[ ${${(f)"$(<$ZSH_COMPDUMP)"}[-1]} != "$zcompdump_fpath" ]] 2>/dev/null; then
   command rm -f "$ZSH_COMPDUMP"
-  zcompdump_refresh=1
+  compinit -u -d "$ZSH_COMPDUMP"
+  print -r -- $zcompdump_fpath >>! "$ZSH_COMPDUMP"
+else
+  compinit -u -C -d "$ZSH_COMPDUMP"
 fi
-
-# If the user wants it, load from all found directories
-compinit -u -C -d "${ZSH_COMPDUMP}"
-
-# Append zcompdump metadata if missing
-if (( $zcompdump_refresh )); then
-  echo "\n$zcompdump_revision\n$zcompdump_fpath" >>! "$ZSH_COMPDUMP"
-fi
-
-unset zcompdump_revision zcompdump_fpath zcompdump_refresh
+unset zcompdump_fpath
