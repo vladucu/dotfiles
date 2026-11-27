@@ -84,14 +84,17 @@ for f in "${shell_files[@]}"; do
   name=${f#"$repo"/}
   first=$(head -n 1 "$path")
   if [[ $first == *zsh* || $name == *.zsh || $name == .z* ]]; then
-    zsh -n "$path" 2>&1 | sed "s|$path|$name|" | grep . && fail "zsh -n $name" || pass "zsh -n $name"
+    check="zsh -n"
+    out=$(zsh -n "$path" 2>&1) && ok=true || ok=false
   else
-    if out=$(bash -n "$path" 2>&1 && shellcheck --severity=error --format=gcc "$path" 2>&1); then
-      pass "shellcheck $name"
-    else
-      printf '%s\n' "${out//$path/$name}"
-      fail "shellcheck $name"
-    fi
+    check=shellcheck
+    out=$(bash -n "$path" 2>&1 && shellcheck --severity=error --format=gcc "$path" 2>&1) && ok=true || ok=false
+  fi
+  if $ok; then
+    pass "$check $name"
+  else
+    printf '%s\n' "${out//$path/$name}"
+    fail "$check $name"
   fi
 done
 
