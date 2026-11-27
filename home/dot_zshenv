@@ -6,17 +6,22 @@
 # what it misses: AI_AGENT (Pi, OpenCode), PI_SESSION_ID (Pi's bash tool) and
 # ULTIMATE_PROJECT (every process Ultimate starts).
 # https://github.com/ai-ecoverse/ai-aligned-zsh (vendored at 2e4f1c4, Apache-2.0)
+#
+# An interactive shell is a person's: drop the Ultimate marker so the shells it
+# starts are not taken for agent shells. An agent started from it sets its own.
+[[ -o interactive ]] && unset ULTIMATE_PROJECT
 (( ${+AI_AGENT} + ${+PI_SESSION_ID} + ${+ULTIMATE_PROJECT} )) && [[ -z $AI_ALIGNED_ZSH ]] && AI_ALIGNED_ZSH=on
 # >>> ai-aligned-zsh >>>
 [[ -r $HOME/.local/bin/ai-aligned-zsh ]] && source $HOME/.local/bin/ai-aligned-zsh
 # <<< ai-aligned-zsh <<<
 
 # A non-interactive agent shell never runs .zshrc, so mise's and direnv's prompt
-# hooks never fire. mise shims pick each tool's version from the directory they
-# run in, also for daemons the agent starts. This is what `mise activate zsh
-# --shims` prints, without its fork. .zprofile puts them first again after
-# Homebrew in a login shell.
-if [[ ! -o interactive ]] && (( ${+CLAUDECODE} + ${+CODEX_THREAD_ID} + ${+PI_SESSION_ID} + ${+PI_CODING_AGENT} + ${+AI_AGENT} + ${+ULTIMATE_PROJECT} )); then
+# hooks never fire. ai-aligned-zsh sets _ai_aligned_zsh_agent until the agent's
+# command starts, in exactly the shells it aligns. mise shims pick each tool's
+# version from the directory they run in, also for daemons the agent starts.
+# This is what `mise activate zsh --shims` prints, without its fork. .zprofile
+# puts them first again after Homebrew in a login shell.
+if (( ${+_ai_aligned_zsh_agent} )); then
   _agent_mise_shims=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims
   if [[ -d $_agent_mise_shims ]]; then
     path=($_agent_mise_shims ${path:#$_agent_mise_shims})

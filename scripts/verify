@@ -144,13 +144,23 @@ agent_zsh() { (cd "$tmp/agent/proj" && env -i HOME="$tmp/agent" PATH=/usr/bin:/b
   MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" "$@" 2>&1); }
 expect() { if [[ $3 == "$2" ]]; then pass "$1"; else fail "$1: got '${3//$'\n'/|}', want '${2//$'\n'/|}'"; fi; }
 bashism='V="a b"; for v in $V; do echo "<$v>"; done; echo --include=*.nomatch'
-for agent in CLAUDECODE=1 CODEX_THREAD_ID=t PI_CODING_AGENT=true ULTIMATE_PROJECT=/p; do
+for agent in CLAUDECODE=1 CODEX_SHELL=1 PI_CODING_AGENT=true ULTIMATE_PROJECT=/p; do
   expect "agent zsh -c runs bash ($agent)" $'<a>\n<b>\n--include=*.nomatch' "$(agent_zsh "$agent" zsh -c "$bashism")"
 done
 expect "human zsh -c stays zsh" $'<a b>\nzsh:1: no matches found: --include=*.nomatch' "$(agent_zsh zsh -c "$bashism")"
 expect "interactive agent zsh stays zsh" "<a b>" "$(agent_zsh CLAUDECODE=1 zsh -ic 'V="a b"; for v in $V; do echo "<$v>"; done')"
-printf '%s\n' 'V="a b"; for v in $V; do echo "<$v>"; done' >"$tmp/agent/script.zsh"
-expect "agent zsh script stays zsh" "<a b>" "$(agent_zsh CLAUDECODE=1 zsh "$tmp/agent/script.zsh")"
+expect "zsh -c from a terminal Ultimate opened stays zsh" "<a b>" \
+  "$(agent_zsh ULTIMATE_PROJECT=/p zsh -ic 'zsh -c '\''V="a b"; for v in $V; do echo "<$v>"; done'\''')"
+printf '%s\n' 'V="a b"; for v in $V; do echo "<$v>"; done; print -r -- $path[1]' >"$tmp/agent/script.zsh"
+expect "agent zsh script stays zsh" $'<a b>\n/usr/bin' "$(agent_zsh CLAUDECODE=1 zsh "$tmp/agent/script.zsh")"
+# mise's shims come first in agent shells, before Homebrew in a login shell.
+# A stand-in shims dir at mise's default place, so this runs without mise.
+mkdir -p "$tmp/agent/.local/share/mise/shims"
+first_path() { (cd "$tmp/agent/proj" && env -i HOME="$tmp/agent" PATH=/usr/bin:/bin "$@" 'echo "${PATH%%:*}"' 2>&1); }
+shims=$tmp/agent/.local/share/mise/shims
+expect "agent zsh -c puts mise shims first" "$shims" "$(first_path CODEX_SANDBOX=1 zsh -c)"
+expect "agent zsh -lc puts mise shims first" "$shims" "$(first_path ULTIMATE_PROJECT=/p zsh -lc)"
+expect "human zsh -lc gets no mise shims" /opt/homebrew/bin "$(first_path zsh -lc)"
 # Pin the project to an installed node other than the global one.
 if command -v mise >/dev/null && global=$(cd / && mise current node 2>/dev/null) &&
   pinned=$(ls "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/node" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF "$global" | head -1) &&
@@ -158,7 +168,6 @@ if command -v mise >/dev/null && global=$(cd / && mise current node 2>/dev/null)
   echo "node $pinned" >"$tmp/agent/proj/.tool-versions"
   expect "agent zsh -lc runs the project's node" "v$pinned" "$(agent_zsh CLAUDECODE=1 zsh -lc 'node -v')"
   expect "agent zsh -c runs the project's node" "v$pinned" "$(agent_zsh ULTIMATE_PROJECT=/p zsh -c 'node -v')"
-  expect "human zsh -lc gets no mise shims" 0 "$(agent_zsh zsh -lc 'print -rl -- $path' | grep -c /mise/shims)"
 else
   pass "agent node version (skipped: needs mise and a second installed node)"
 fi
