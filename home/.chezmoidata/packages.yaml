@@ -71,9 +71,11 @@ packages:
       - "flux-app"
       - "font-fira-code-nerd-font"
       - "font-hack-nerd-font"
+      - "font-monaspace" # Ghostty and Herdr use Monaspace Neon
       - "ghostty"
       - "google-chrome"
       - "hammerspoon"
+      - "herdr-app" # Herdr desktop app; config in ~/.config/herdr-app
       - "iina"
       - "karabiner-elements"
       - "keybase"
