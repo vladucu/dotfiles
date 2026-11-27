@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Time an interactive zsh in a pseudo-terminal, as a terminal starts it.
+
+    scripts/shell-startup [runs]
+
+Prints shell assignments for scripts/verify:
+    prompt_ms  median time until the first prompt is drawn
+    first_ms   median time until a command typed at that prompt has printed
+    missing    what the first command, or a shell idle for 3 s, lacked
+
+zsh-defer runs deferred files one per idle moment after the prompt, and a
+parse error in one stops that file silently. Each check below names something
+defined last in a deferred file, so a file that stopped early shows up here.
+
+The shell appends to ~/.zsh_history. Every test command starts with a space,
+which HIST_IGNORE_SPACE keeps out of it, and that option is set before the
+first prompt.
+"""
+import fcntl
+import os
+import pty
+import select
+import signal
+import statistics
+import struct
+import sys
+import termios
+import time
+
+GLYPH = "❯".encode()
+
+# Checked in the first command: what must be there before it runs.
+FIRST = {
+    "GITHUB_TOKEN": "${#GITHUB_TOKEN}",
+    "OPENAI_API_KEY": "${#OPENAI_API_KEY}",
+    "mise": "${+functions[_mise_hook]}",
+}
+# Checked once the deferred queue has drained.
+IDLE = {
+    "config.zsh": "${+aliases[md]}",
+    "keybinding.zsh": "${+widgets[history-substring-search-down]}",
+    "fzf keybinding": "${+widgets[fzf-history-widget]}",
+    "you-should-use": "${+functions[enable_you_should_use]}",
+    "zimfw/utility": "${+aliases[lt]}",
+    "zimfw/git": "${+aliases[gs]}",
+    "fancy-ctrl-z": "${+widgets[fancy-ctrl-z]}",
+    "zsh-autosuggestions": "${+widgets[autosuggest-accept]}",
+    "zsh-syntax-highlighting": "${+functions[_zsh_highlight]}",
+    "compinit": "${+functions[compdef]}",
+    "fzf-tab": "${+functions[build-fzf-tab-module]}",
+    "zsh-history-substring-search": "${+functions[_history-substring-search-down-search]}",
+}
+
+
+def read_until(fd, needle, deadline, buf=b""):
+    while needle not in buf:
+        left = deadline - time.monotonic()
+        r, _, _ = select.select([fd], [], [], max(left, 0))
+        if not r:
+            raise TimeoutError(f"no {needle!r} within the time limit")
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            raise TimeoutError(f"shell exited before {needle!r}")
+        buf += chunk
+    return buf
+
+
+def drain(fd, seconds):
+    end = time.monotonic() + seconds
+    while (left := end - time.monotonic()) > 0:
+        if select.select([fd], [], [], left)[0]:
+            os.read(fd, 65536)
+
+
+def ask(fd, checks, deadline):
+    """Run one command printing each check's value; return the names that are 0 or empty."""
+    names = list(checks)
+    body = ":".join(checks[n] for n in names)
+    # The markers are computed, so the terminal's echo of the typed line never matches.
+    os.write(fd, f" print -r -- R$((40+2))={body}=E$((40+2))\r".encode())
+    buf = read_until(fd, b"=E42", deadline)
+    values = buf.rsplit(b"R42=", 1)[1].split(b"=E42")[0].decode().split(":")
+    return [n for n, v in zip(names, values) if v in ("", "0")]
+
+
+def run(idle_check):
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.chdir(os.path.expanduser("~"))
+        os.execvp("zsh", ["-zsh", "-i"])
+    # Wide enough that no check command wraps.
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 1000, 0, 0))
+    try:
+        start = time.monotonic()
+        deadline = start + 10
+        read_until(fd, GLYPH, deadline)
+        prompt = time.monotonic()
+        missing = ask(fd, FIRST, deadline)
+        first = time.monotonic()
+        if idle_check:
+            drain(fd, 3)
+            missing += ask(fd, IDLE, time.monotonic() + 5)
+        return (prompt - start) * 1000, (first - start) * 1000, missing
+    finally:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+        os.close(fd)
+
+
+def main():
+    runs = int(sys.argv[1]) if len(sys.argv) > 1 else 7
+    env_drop = ("CLAUDECODE", "PI_SESSION_ID", "CODEX_THREAD_ID", "TMUX", "__MISE")
+    for key in [k for k in os.environ if k.startswith(env_drop)]:
+        del os.environ[key]
+    for key in FIRST:
+        os.environ.pop(key, None)
+    os.environ["TERM"] = "xterm-256color"
+    try:
+        run(False)  # warm the disk cache
+        results = [run(i == 0) for i in range(runs)]
+    except (TimeoutError, OSError) as err:
+        print(err)
+        return 1
+    missing = sorted({m for r in results for m in r[2]})
+    print(f"prompt_ms={statistics.median(r[0] for r in results):.0f}")
+    print(f"first_ms={statistics.median(r[1] for r in results):.0f}")
+    print(f"missing='{' '.join(missing)}'")
+    return 0
+
+
+sys.exit(main())

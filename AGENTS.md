@@ -32,7 +32,7 @@ Vlad often changes a live file first, or an app rewrites its own config. Copy th
 
 A live file the source state stops managing stays in `~`: chezmoi never deletes it. When you remove or rename a target, tell Vlad which live file to delete by hand. Example: `~/.local/bin/gh-npm-token` is orphaned, since the repo's `.npmrc` no longer calls it and npm 11 ignores `tokenHelper`.
 
-`scripts/verify --local` lists every drifted target by name and times shell startup. It reads the live home and your gpg key, never 1Password. In a worktree, the Karabiner symlink always shows as drift, because it points at the worktree's `data/` and the live link points at `~/.local/share/chezmoi`.
+`scripts/verify --local` lists every drifted target by name, and starts an interactive zsh in a pseudo-terminal through `scripts/shell-startup`. That check times the first prompt and the first command, against budgets of 250 ms and 600 ms. It also fails when a deferred file stops early or a secret is missing from the first command. When you add a deferred file, add a check for its last definition to `IDLE` in that script. It reads the live home and your gpg key, never 1Password. In a worktree, the Karabiner symlink always shows as drift, because it points at the worktree's `data/` and the live link points at `~/.local/share/chezmoi`.
 
 ## Gotchas
 
@@ -42,7 +42,7 @@ A live file the source state stops managing stays in `~`: chezmoi never deletes 
 
 ## Secrets
 
-Source files hold a 1Password reference, `onepasswordRead "op://…"`, or a gpg-encrypted `encrypted_*.asc` file. Secret values stay out of the repo. Shell secrets reach the shell through the macOS Keychain. To add one, add a row to `SECRETS` in `home/dot_local/bin/executable_sync-secrets` and a matching `security find-generic-password` line in `home/dot_local/share/shell/env.zsh.tmpl`.
+Source files hold a 1Password reference, `onepasswordRead "op://…"`, or a gpg-encrypted `encrypted_*.asc` file. Secret values stay out of the repo. Shell secrets reach the shell through the macOS Keychain. To add one, add a row to `SECRETS` in `home/dot_local/bin/executable_sync-secrets.tmpl` and its name to `_secrets_keys` in `home/dot_local/share/shell/env.zsh.tmpl`. A background job reads them while the first prompt draws, and the first command waits for them.
 
 ## Commits
 

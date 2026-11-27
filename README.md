@@ -48,7 +48,7 @@ chezmoi -S "$S" diff --no-pager <target>
 scripts/verify
 ```
 
-`scripts/verify` renders every target into a temporary home with a stub `op`, so it reads no secret. It then runs shellcheck, `zsh -n`, a parse of each TOML, JSON, and YAML file, and gitleaks. Add `--local` to list the targets that differ from the live home and to time shell startup.
+`scripts/verify` renders every target into a temporary home with a stub `op`, so it reads no secret. It then runs shellcheck, `zsh -n`, a parse of each TOML, JSON, and YAML file, and gitleaks. Add `--local` to list the targets that differ from the live home and to time shell startup in a pseudo-terminal.
 
 [AGENTS.md](./AGENTS.md) has the full workflow. It applies to people and coding agents alike.
 

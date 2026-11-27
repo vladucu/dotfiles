@@ -155,19 +155,20 @@ if $local_checks; then
     pass "no drift"
   fi
 
-  # 6. Interactive shell startup, median of 5, against the live home.
-  budget=${VERIFY_STARTUP_MS:-1000}
-  times=()
-  for _ in 1 2 3 4 5; do
-    start=$(perl -MTime::HiRes=time -e 'printf "%d", time*1000')
-    zsh -i -c exit >/dev/null 2>&1 </dev/null
-    times+=($(($(perl -MTime::HiRes=time -e 'printf "%d", time*1000') - start)))
-  done
-  median=$(printf '%s\n' "${times[@]}" | sort -n | sed -n 3p)
-  if ((median <= budget)); then
-    pass "zsh startup ${median} ms (budget ${budget} ms)"
+  # 6. Interactive shell in a pty, against the live home: time to the first
+  # prompt, time until a command typed at that prompt has run, and whether every
+  # deferred file loaded and the Keychain secrets reached that first command.
+  # Medians of 7. B4 measured a 130 ms prompt and a 380 ms first command.
+  prompt_ms='' first_ms='' missing=''
+  if out=$(python3 -I "$repo/scripts/shell-startup" 7); then
+    eval "$out"
+    budget=${VERIFY_PROMPT_MS:-250}
+    if ((prompt_ms <= budget)); then pass "zsh prompt ${prompt_ms} ms (budget ${budget} ms)"; else fail "zsh prompt ${prompt_ms} ms (budget ${budget} ms)"; fi
+    budget=${VERIFY_FIRST_COMMAND_MS:-600}
+    if ((first_ms <= budget)); then pass "zsh first command ${first_ms} ms (budget ${budget} ms)"; else fail "zsh first command ${first_ms} ms (budget ${budget} ms)"; fi
+    if [[ -z $missing ]]; then pass "zsh deferred files and secrets loaded"; else fail "zsh missing after startup: $missing"; fi
   else
-    fail "zsh startup ${median} ms (budget ${budget} ms)"
+    fail "zsh startup: $out"
   fi
 fi
 
