@@ -224,6 +224,10 @@ if.app-id = 'com.mitchellh.ghostty'
 run = ['layout floating tiling', 'move-node-to-workspace 1', 'layout floating tiling']
 
 [[on-window-detected]]
+if.app-id = 'com.superlogical.rex'
+run = ['layout floating tiling', 'move-node-to-workspace 1', 'layout floating tiling']
+
+[[on-window-detected]]
 if.app-id = 'com.todesktop.230313mzl4w4u92'
 run = 'move-node-to-workspace 2'
 

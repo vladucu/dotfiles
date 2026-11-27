@@ -28,6 +28,7 @@ set-option -sa terminal-overrides ",*256color*:Tc:sitm=\E[3m:RGB"
 # Without this, tmux won't encode Shift+Enter, Ctrl+Enter, etc. because it
 # doesn't know the outer terminal can handle them.
 set-option -as terminal-features 'ghostty*:extkeys'
+set-option -as terminal-features 'xterm-rex*:extkeys'
 
 # No bells at all
 set-option -g bell-action none

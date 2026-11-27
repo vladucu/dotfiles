@@ -1,3 +1,6 @@
+# Written by `rex terminfo setup`. ssh skips an Include whose file is missing.
+Include ~/.config/rex/ssh_config
+
 Host *
   AddKeysToAgent yes
   UseKeychain yes
