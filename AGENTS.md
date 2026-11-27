@@ -30,6 +30,8 @@ Leave `chezmoi apply` to Vlad. It writes the live home and can run install scrip
 
 Vlad often changes a live file first, or an app rewrites its own config. Copy the change into the source state. For a plain file, `chezmoi -S "$S" re-add <target>` copies it. For a `.tmpl` file, edit the template by hand, since `re-add` skips templates. The drift is gone when `chezmoi -S "$S" diff --no-pager <target>` prints nothing.
 
+A live file the source state stops managing stays in `~`: chezmoi never deletes it. When you remove or rename a target, tell Vlad which live file to delete by hand. Example: `~/.local/bin/gh-npm-token` is orphaned, since the repo's `.npmrc` no longer calls it and npm 11 ignores `tokenHelper`.
+
 `scripts/verify --local` lists every drifted target by name and times shell startup. It reads the live home and your gpg key, never 1Password. In a worktree, the Karabiner symlink always shows as drift, because it points at the worktree's `data/` and the live link points at `~/.local/share/chezmoi`.
 
 ## Gotchas
