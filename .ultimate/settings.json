@@ -1,6 +1,14 @@
 {
   "lander": {
-    "checks": ["scripts/verify"],
+    "checks": [
+      "scripts/verify"
+    ],
     "push": "origin"
+  },
+  "extensions": {
+    "disable": [
+      "peer-review",
+      "smile-machines"
+    ]
   }
 }
