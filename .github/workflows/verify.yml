@@ -1,0 +1,62 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: scripts/verify (macOS arm64)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      # mise downloads each tool from its GitHub release. Without a token the
+      # limit is 60 calls per hour per IP, and runners share IPs.
+      MISE_GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      # gitleaks scans the whole history, so fetch all of it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.11.14
+          install: false
+          cache: false
+
+      # verify needs chezmoi, shellcheck and gitleaks. It runs chezmoi with HOME
+      # set to a temp dir, where a mise shim finds no version, so the real
+      # install dirs go on PATH ahead of the shims. dot_zshrc.tmpl runs sheldon,
+      # zoxide and direnv by their Homebrew paths at render time, so link them
+      # there. The render's sheldon clones the zsh plugins, which lets
+      # tests/zsh-interactive.sh run instead of skipping.
+      - name: Install tools
+        run: |
+          mise use --global chezmoi@2.74.2 shellcheck@0.11.0 gitleaks@8.30.1 \
+            sheldon@0.8.5 zoxide@0.10.0 direnv@2.38.2
+          mise bin-paths >>"$GITHUB_PATH"
+          for tool in sheldon zoxide direnv; do
+            ln -sf "$(mise which "$tool")" "/opt/homebrew/bin/$tool"
+          done
+
+      - name: Tool paths
+        run: |
+          for tool in chezmoi shellcheck gitleaks sheldon zoxide direnv zsh python3; do
+            printf '%-10s %s\n' "$tool" "$(command -v "$tool")"
+          done
+
+      # verify reads no secret: a stub op answers every onepasswordRead,
+      # encrypted files are skipped, and tests stub the Keychain's `security`.
+      - name: scripts/verify
+        run: scripts/verify

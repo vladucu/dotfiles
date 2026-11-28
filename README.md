@@ -1,5 +1,7 @@
 # Dotfiles
 
+[![Verify](https://github.com/vladucu/dotfiles/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/vladucu/dotfiles/actions/workflows/verify.yml)
+
 Vlad's macOS setup, managed with [chezmoi](https://chezmoi.io). It supports Apple Silicon Macs only.
 
 [Dotfiles are meant to be forked](https://zachholman.com/2010/08/dotfiles-are-meant-to-be-forked), but these are personal. Copy what you need.

@@ -18,7 +18,7 @@ Use the words in [GLOSSARY.md](./GLOSSARY.md): **source state**, **target**, **t
 
    The step is done when `cat` shows the file you meant and `diff` shows only your change.
 
-4. Run `scripts/verify`. It renders every target into a temp home with a stub `op`, so it reads no secret, then runs shellcheck, `zsh -n`, a parse of each TOML, JSON and YAML file, the behaviour tests in `tests/`, and gitleaks. The lander runs it too. The step is done when it exits 0.
+4. Run `scripts/verify`. It renders every target into a temp home with a stub `op`, so it reads no secret, then runs shellcheck, `zsh -n`, a parse of each TOML, JSON and YAML file, the behaviour tests in `tests/`, and gitleaks. The lander runs it too, and so does GitHub CI (`.github/workflows/verify.yml`) on every push to main and every pull request. The step is done when it exits 0.
 
    Every fixed bug gets a test in `tests/` that fails without the fix: one small script per behaviour, on `tests/lib.bash`. `tests/run <name>` runs one.
 
