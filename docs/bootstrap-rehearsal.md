@@ -22,6 +22,7 @@ Don't use `fresh-mac-2`. It already has Homebrew, gh, mise, and Chrome, so it hi
 - **GitHub.** Script 40 clones the private agent-config over SSH. The driver forwards the host's ssh-agent with `ssh -A`, since the placeholder `~/.ssh/vladucu` can't authenticate.
 - **The repo.** `chezmoi init` clones a git bundle of HEAD from a shared folder, not GitHub, so unpushed commits are rehearsed.
 - **Prompts.** The driver answers `chezmoi init` with `--promptDefaults`, the account ID `rehearsal`, and Smile on.
+- **Names.** The VM shares the host's network, so it is named `rehearsal-vm`: with the default names, macOS renamed the host on the clash (`vladucu's macbook (2)`), and Tailscale followed. `tests/rehearsal.sh` guards the override, and the run fails if the host's ComputerName changed.
 
 ## What it leaves untested
 

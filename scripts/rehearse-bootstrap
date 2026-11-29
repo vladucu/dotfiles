@@ -107,7 +107,11 @@ exit $status
 EOF
 }
 
-prompts="--promptBool Smile=true --promptString '1Password account ID (op account list)=rehearsal' --promptDefaults"
+# The VM shares the host's network, so script 99 must not give it the host's
+# default names: macOS would rename the host on the clash, to "... (2)", and
+# Tailscale with it. tests/rehearsal.sh holds this line to that.
+prompts="--promptBool Smile=true --promptString '1Password account ID (op account list)=rehearsal' --promptString 'Computer name=rehearsal-vm' --promptString 'Host name=rehearsal-vm' --promptDefaults"
+host_name=$(scutil --get ComputerName)
 set +e
 # install.sh exits non-zero for the encrypted files alone, so its exit code
 # says nothing. The checks below judge the pass.
@@ -131,4 +135,8 @@ else
 fi
 echo "==> second apply exit $second" | tee -a "$log"
 ((second == 0)) || ok=false
+if [[ $(scutil --get ComputerName) != "$host_name" ]]; then
+  echo "==> THIS MAC WAS RENAMED: ComputerName was '$host_name', is now '$(scutil --get ComputerName)'. Restore it with: sudo scutil --set ComputerName '$host_name'" | tee -a "$log" >&2
+  ok=false
+fi
 $ok
