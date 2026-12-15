@@ -1,0 +1,87 @@
+#!/bin/bash
+# SketchyBar: replaces the macOS menu bar (set to always autohide) on every
+# display. Left: the AeroSpace workspaces on that display, with their apps.
+# Right: front app, battery, clock. Nothing in the centre, which the notch
+# takes on the built-in. AeroSpace starts it and triggers the two aerospace_*
+# events (~/.config/aerospace/aerospace.toml); colours come from `.theme`.
+{{- $t := index .themes .theme }}
+
+PLUGIN_DIR="$CONFIG_DIR/plugins"
+
+# 0xAARRGGBB: an alpha byte, then the theme's RGB.
+BG=0xff{{ $t.bg }}
+SURFACE=0xff{{ $t.surface }}
+MUTED=0xff{{ $t.muted }}
+FG=0xff{{ $t.fg }}
+ACCENT=0xff{{ $t.accent }}
+ACCENT_TINT=0x40{{ $t.accent }}
+RED=0xff{{ $t.red }}
+
+# The macOS system font (SF), by its hidden family name: no SF Pro is installed.
+TEXT_FONT=".AppleSystemUIFont:Medium:13.0"
+BOLD_FONT=".AppleSystemUIFont:Semibold:13.0"
+APP_FONT="sketchybar-app-font:Regular:15.0"
+
+sketchybar --bar position=top height=32 color="$BG" \
+  padding_left=8 padding_right=12 \
+  display=all topmost=off sticky=on shadow=off font_smoothing=on
+
+sketchybar --default \
+  updates=when_shown \
+  icon.font="$TEXT_FONT" label.font="$TEXT_FONT" \
+  icon.color="$FG" label.color="$FG" \
+  icon.padding_left=0 icon.padding_right=0 \
+  label.padding_left=0 label.padding_right=0 \
+  padding_left=0 padding_right=0
+
+# AeroSpace's two triggers. The workspaces redraw on both: a workspace change
+# can move a workspace to another monitor, and a focus change follows a window
+# moved to another workspace.
+sketchybar --add event aerospace_workspace_change \
+  --add event aerospace_focus_change
+
+# One item per workspace. Every item sits on every bar; plugins/workspaces.sh
+# moves each to its monitor's display and styles it by state:
+#   focused                 accent number on an accent tint, accent outline
+#   visible, other monitor  fg on a surface pill
+#   hidden, with windows    muted, no pill
+#   hidden and empty        not drawn
+for ws in 1 2 3 4 5 6 7 8; do
+  sketchybar --add item "ws.$ws" left --set "ws.$ws" \
+    icon="$ws" icon.font="$BOLD_FONT" \
+    icon.padding_left=10 icon.padding_right=6 \
+    label.font="$APP_FONT" label.y_offset=-1 label.padding_right=10 \
+    background.corner_radius=7 background.height=24 background.border_color="$ACCENT" \
+    background.drawing=off \
+    padding_right=4 \
+    click_script="aerospace workspace $ws"
+done
+
+# Hidden; it redraws all eight workspace items in one sketchybar call.
+# SketchyBar runs the script line with sh, which hands it the theme's colours.
+sketchybar --add item workspaces left --set workspaces \
+  drawing=off updates=on \
+  script="FG=$FG MUTED=$MUTED ACCENT=$ACCENT ACCENT_TINT=$ACCENT_TINT SURFACE=$SURFACE $PLUGIN_DIR/workspaces.sh" \
+  --subscribe workspaces aerospace_workspace_change aerospace_focus_change \
+  space_windows_change front_app_switched display_change system_woke
+
+# Right, added from the edge inwards.
+sketchybar --add item clock right --set clock \
+  update_freq=15 script="$PLUGIN_DIR/clock.sh" \
+  label.padding_left=8 \
+  --subscribe clock system_woke
+
+sketchybar --add item battery right --set battery \
+  update_freq=120 script="$PLUGIN_DIR/battery.sh" \
+  icon.font="Hack Nerd Font:Regular:15.0" icon.padding_right=5 \
+  icon.color="$MUTED" icon.highlight_color="$RED" label.highlight_color="$RED" \
+  padding_left=8 padding_right=8 \
+  --subscribe battery power_source_change system_woke
+
+sketchybar --add item front_app right --set front_app \
+  script="$PLUGIN_DIR/front_app.sh" \
+  icon.font="$APP_FONT" icon.padding_right=6 icon.y_offset=-1 \
+  label.font="$BOLD_FONT" label.max_chars=28 padding_right=8 \
+  --subscribe front_app front_app_switched
+
+sketchybar --update
