@@ -52,7 +52,7 @@ AeroSpace binds most of these keys in `home/private_dot_config/aerospace/aerospa
 | <kbd>⌥</kbd><kbd>⇧</kbd><kbd>space</kbd> | Float the window, or tile it again |
 | <kbd>⌥</kbd><kbd>c</kbd> | Float the window centred on its monitor at 50% of the monitor. Press again for 66%, then 80%, then tiling again |
 | <kbd>⌥</kbd><kbd>[</kbd> / <kbd>⌥</kbd><kbd>]</kbd> | Float the window into the left or right half of its monitor |
-| <kbd>⌥</kbd><kbd>`</kbd> | Show or hide Rex's quick terminal, on the monitor with the mouse |
+| <kbd>⌥</kbd><kbd>`</kbd> | Show or hide Rex's quick terminal, on the monitor with the mouse. `run_onchange_after_70-preferences-rex.sh` sets Rex's **Open on** to that display |
 
 ### Workspaces
 

@@ -1,9 +1,10 @@
--- Rex (Superlogical) keys. Font, theme and the Option key live in the app's
--- settings, not here. After editing: rex config check && rex config reload
+-- Rex (Superlogical) keys. Font and theme live in the app's settings, not
+-- here; chezmoi script 70 pins the Option key and the quick terminal's display.
+-- After editing: rex config check && rex config reload
 
 -- Shift+Enter sends ESC+CR, as Ghostty's `keybind = shift+enter=text:\x1b\r`,
 -- so agent CLIs insert a newline instead of submitting.
--- Alt+Backspace has no binding: with Rex's Option key set to left-Alt,
+-- Alt+Backspace has no binding: with Rex's Option key set to left-Alt (script 70),
 -- libghostty sends ESC+DEL for it, which Ghostty's binding spelled out.
 -- If it ever deletes a single character instead, bind it like Shift+Enter
 -- with data = "\27\127".

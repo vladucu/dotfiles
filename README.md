@@ -30,7 +30,7 @@ Vlad's macOS setup, managed with [chezmoi](https://chezmoi.io). It supports Appl
 2. When the script pauses, sign in to 1Password and turn on **Settings > Developer > Integrate with 1Password CLI**. Then press Return. The script goes on once `op account list` shows your account.
 3. Answer the `chezmoi init` prompts. It asks for your name and email, the computer name, the GPG key, the 1Password account ID (from `op account list`), the theme, and whether this Mac needs Smile's secrets. The answers stay in `~/.config/chezmoi/chezmoi.toml`, outside this public repo.
 
-The first apply runs the scripts in `home/.chezmoiscripts/darwin/`. They install Rosetta 2, nix, the package list, and the mise runtimes. Then they clone agent-config into `~/code`, rebuild the bat cache, install the herdr plugins, and set the macOS defaults and the computer name.
+The first apply runs the scripts in `home/.chezmoiscripts/darwin/`. They install Rosetta 2, nix, the package list, and the mise runtimes. Then they clone agent-config into `~/code`, rebuild the bat cache, install the herdr plugins, and set the macOS defaults and the computer name. The defaults hide the macOS menu bar for SketchyBar, and set Rex to open its quick terminal on the display with the mouse and to send Alt from the left Option key.
 
 The gpg-encrypted `encrypted_*` files fail on the first apply, because the new Mac has no GPG key yet. The script passes `--keep-going`, so every other target still applies. Then finish by hand, in this order:
 
@@ -40,9 +40,7 @@ The gpg-encrypted `encrypted_*` files fail on the first apply, because the new M
 4. Run `sync-secrets` to copy the shell secrets into the Keychain.
 5. Sign in to the App Store, then run `mise bootstrap packages apply` to install the App Store apps. `mise bootstrap packages status` lists anything still missing.
 6. In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
-7. Open AeroSpace, Hammerspoon, and Karabiner-Elements once each, and grant the permissions they ask for. Grant Accessibility to `borders` too when it asks.
-8. In **System Settings > Control Center**, set **Automatically hide and show the menu bar** to **Always**, so SketchyBar takes its place.
-9. In Rex, set **Settings > Interface > Quick Terminal Window > Open on** to the display with the mouse. The first <kbd>⌥</kbd><kbd>`</kbd> asks to let Hammerspoon control Rex.
+7. Open AeroSpace, Hammerspoon, and Karabiner-Elements once each, and grant the permissions they ask for. Grant Accessibility to `borders` too when it asks. The first <kbd>⌥</kbd><kbd>`</kbd> asks to let Hammerspoon control Rex.
 
 [docs/bootstrap-rehearsal.md](./docs/bootstrap-rehearsal.md) runs this install in a fresh macOS VM.
 

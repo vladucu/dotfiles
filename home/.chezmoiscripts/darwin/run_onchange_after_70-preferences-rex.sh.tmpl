@@ -1,0 +1,24 @@
+#!/bin/bash
+# Rex keeps its settings in the com.superlogical.rex defaults, next to its
+# state (window frames, sessions), so this pins two keys and leaves the rest.
+# Each value is what Rex's own Settings writes for that choice:
+#   Workspace.quickTerminalDisplay      "Display containing mouse": the quick
+#                                       terminal opens on the monitor with the
+#                                       mouse, where Hammerspoon's Alt+` expects it
+#   Workspace.terminalOptionKeyBehavior "Left sends Alt": init.lua and the
+#                                       shell bindings rely on it
+# Rex reads them at launch, so a running Rex needs a restart to pick them up.
+set -eufo pipefail
+
+{{ template "utils" }}
+
+title "[70 - Rex - Preferences]"
+
+defaults write com.superlogical.rex Workspace.quickTerminalDisplay -string containingPointer
+defaults write com.superlogical.rex Workspace.terminalOptionKeyBehavior -string leftActsAsAlt
+
+if pgrep -xq Rex; then
+  warn "Rex is running. Quit and reopen it to pick up the new settings."
+fi
+
+success "Rex opens the quick terminal on the display with the mouse, and the left Option key sends Alt"
