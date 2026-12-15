@@ -1,0 +1,18 @@
+#!/bin/bash
+# Hide the macOS menu bar always, so SketchyBar takes its place. These are the
+# keys System Settings > Control Center > "Automatically hide and show the menu
+# bar" = Always writes on macOS 27: _HIHideMenuBar for the window server, and
+# AutoHideMenuBarOption (0 Always, 1 On Desktop Only, 2 In Full Screen Only,
+# 3 Never) for the popup. The notification applies it without a logout.
+set -eufo pipefail
+
+{{ template "utils" }}
+
+title "[93 - macOS preferences - Menu bar]"
+
+defaults write NSGlobalDomain _HIHideMenuBar -bool true
+defaults write com.apple.controlcenter AutoHideMenuBarOption -int 0
+
+osascript -l JavaScript -e 'ObjC.import("Foundation"); $.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately("AppleInterfaceMenuBarHidingChangedNotification", $(), $(), true)' >/dev/null
+
+success "The menu bar hides always, so SketchyBar takes its place"
