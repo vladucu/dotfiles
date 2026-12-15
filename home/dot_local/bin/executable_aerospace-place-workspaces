@@ -9,8 +9,8 @@
 # Hammerspoon when a monitor comes or goes, and service mode `p` on demand.
 set -uo pipefail
 
-# Hammerspoon starts this with a PATH that has no Homebrew.
-aerospace=/opt/homebrew/bin/aerospace
+# Hammerspoon starts this with a PATH that has no Homebrew. Tests pass a stub.
+aerospace=${AEROSPACE:-/opt/homebrew/bin/aerospace}
 
 builtin='' external=''
 while IFS='|' read -r id name; do
