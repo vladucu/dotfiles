@@ -86,7 +86,7 @@ Workspaces 1 to 8 always exist. With an external monitor connected, 1 Terminal, 
 | <kbd>backspace</kbd> | Close every window but the focused one |
 | <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Join the window with its neighbour that way |
 
-<kbd>⌥</kbd><kbd>⇧</kbd><kbd>c</kbd> reloads the config from normal mode.
+<kbd>⌥</kbd><kbd>⇧</kbd><kbd>c</kbd> reloads the config from normal mode. A reload doesn't start SketchyBar or JankyBorders, since `after-startup-command` runs only when AeroSpace starts: without a restart, start them with `sketchybar &` and `borders &`.
 
 ### Keys these shadow
 
