@@ -1,0 +1,13 @@
+#!/bin/bash
+# JankyBorders: a thin border on the focused window, in the theme's accent.
+# AeroSpace starts it; `borders` refuses to run twice.
+{{- $t := index .themes .theme }}
+options=(
+  style=round
+  width=3.0
+  hidpi=on
+  active_color=0xff{{ $t.accent }}
+  inactive_color=0x00000000
+)
+
+borders "${options[@]}"

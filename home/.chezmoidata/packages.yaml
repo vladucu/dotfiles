@@ -22,6 +22,7 @@ packages:
       - "direnv" # .zshrc bakes in its hook
       - "docker-credential-helper-ecr"
       - "eza"
+      - "felixkratz/formulae/borders" # JankyBorders, started by AeroSpace
       - "fd"
       - "fzf"
       - "gh"
@@ -53,6 +54,7 @@ packages:
       - "ripgrep"
       - "sheldon"
       - "shellcheck"
+      - "felixkratz/formulae/sketchybar" # started by AeroSpace
       - "terminal-notifier"
       - "tig"
       - "tmux"
@@ -78,6 +80,7 @@ packages:
       - "font-fira-code-nerd-font"
       - "font-hack-nerd-font"
       - "font-monaspace" # Ghostty and Herdr use Monaspace Neon
+      - "font-sketchybar-app-font" # SketchyBar's app icons
       - "ghostty"
       - "google-chrome"
       - "hammerspoon"
