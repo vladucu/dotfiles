@@ -8,13 +8,13 @@ Vlad's macOS setup, managed with [chezmoi](https://chezmoi.io). It supports Appl
 
 ## What it sets up
 
-- **Terminal:** [Ghostty](https://ghostty.org), with [herdr](https://herdr.dev) to run agents and [tmux](https://github.com/tmux/tmux) with tmuxinator for sessions. `tm` creates or attaches to a tmux session, and `tp` picks one with fzf.
-- **Windows and keys:** [AeroSpace](https://github.com/nikitabobko/AeroSpace) tiles windows. [Karabiner-Elements](https://karabiner-elements.pqrs.org) remaps the keyboard, and [Hammerspoon](https://www.hammerspoon.org) binds Hyper+letter to open apps. [docs/keyboard.md](./docs/keyboard.md) explains the Karabiner layout.
+- **Terminal:** [Rex](https://superlogical.com/rex) (Ghostty's config stays for a switch back), with [herdr](https://herdr.dev) to run agents and [tmux](https://github.com/tmux/tmux) with tmuxinator for sessions. `tm` creates or attaches to a tmux session, and `tp` picks one with fzf.
+- **Windows and keys:** [AeroSpace](https://github.com/nikitabobko/AeroSpace) tiles windows across monitors. [SketchyBar](https://github.com/FelixKratz/SketchyBar) replaces the menu bar with each monitor's workspaces, and [JankyBorders](https://github.com/FelixKratz/JankyBorders) outlines the focused window. [Karabiner-Elements](https://karabiner-elements.pqrs.org) remaps the keyboard, and [Hammerspoon](https://www.hammerspoon.org) binds Hyper+letter to open apps and places floating windows. [docs/keyboard.md](./docs/keyboard.md) has the full key map.
 - **Shell:** zsh with [sheldon](https://sheldon.cli.rs) plugins and the [pure](https://github.com/sindresorhus/pure) prompt.
 - **Tools and runtimes:** [mise](https://mise.jdx.dev) installs node and the other runtimes. It also installs the Homebrew formulae, casks, and Mac App Store apps listed in `home/.chezmoidata/packages.yaml`.
 - **Nix:** installed only for [devenv](https://devenv.sh), which some projects use for their dev shells. Nothing else in this repo uses nix.
 - **Secrets:** 1Password holds every secret. chezmoi reads the SSH key, npm token, and GitHub token from 1Password with `onepasswordRead`. Shell variables such as `GITHUB_TOKEN` come from the macOS Keychain, because a Keychain read takes about 25 ms and an `op read` takes about 3 s. Run `sync-secrets` to copy them from 1Password into the Keychain.
-- **Theme:** one `theme` value, Catppuccin Mocha by default, sets the colors of Ghostty, delta, bat, and fzf.
+- **Theme:** one `theme` value, Catppuccin Mocha by default, sets the colors of Ghostty, delta, bat, fzf, SketchyBar, and JankyBorders.
 - **macOS defaults:** keyboard, Finder, and Dock preferences, and the computer name.
 
 ## Install on a new Mac
@@ -40,7 +40,9 @@ The gpg-encrypted `encrypted_*` files fail on the first apply, because the new M
 4. Run `sync-secrets` to copy the shell secrets into the Keychain.
 5. Sign in to the App Store, then run `mise bootstrap packages apply` to install the App Store apps. `mise bootstrap packages status` lists anything still missing.
 6. In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
-7. Open AeroSpace, Hammerspoon, and Karabiner-Elements once each, and grant the permissions they ask for.
+7. Open AeroSpace, Hammerspoon, and Karabiner-Elements once each, and grant the permissions they ask for. Grant Accessibility to `borders` too when it asks.
+8. In **System Settings > Control Center**, set **Automatically hide and show the menu bar** to **Always**, so SketchyBar takes its place.
+9. In Rex, set **Settings > Interface > Quick Terminal Window > Open on** to the display with the mouse. The first <kbd>⌥</kbd><kbd>`</kbd> asks to let Hammerspoon control Rex.
 
 [docs/bootstrap-rehearsal.md](./docs/bootstrap-rehearsal.md) runs this install in a fresh macOS VM.
 

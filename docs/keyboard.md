@@ -31,3 +31,68 @@ To activate, push the <kbd>s</kbd> and <kbd>d</kbd> keys simultaneously and hold
 [<img width="400" alt="(S)uper (D)uper Mode Keybindings" src="https://cloud.githubusercontent.com/assets/2988/22397420/f2b3e346-e53e-11e6-97bb-9db71f86994b.png">](https://cloud.githubusercontent.com/assets/2988/22397420/f2b3e346-e53e-11e6-97bb-9db71f86994b.png)
 
 📣 Shout-out to [Karabiner's Simultaneous vi Mode](https://github.com/tekezo/Karabiner/blob/05ca98733f3e3501e0679814c3795d1cb57e177f/src/core/server/Resources/include/checkbox/simultaneouskeypresses_vi_mode.xml#L4-L10) for providing the inspiration for (S)uper (D)uper Mode. ⌨:neckbeard:✨
+
+## Windows and monitors
+
+AeroSpace binds most of these keys in `home/private_dot_config/aerospace/aerospace.toml`. Hammerspoon binds the keys that place a floating window, since AeroSpace can't set a window's frame, and the quick-terminal key, in `home/private_dot_hammerspoon/init.lua.tmpl`. `tests/aerospace-keys.sh` fails when AeroSpace binds a chord twice or takes one that Hammerspoon binds.
+
+<kbd>⌥</kbd> is the left Option key. Karabiner turns the right Option key into Escape plus the key for the terminal, and the left Control key into Hyper. So <kbd>⌃</kbd> below means caps lock held down.
+
+### Windows
+
+| Key | Does |
+|---|---|
+| <kbd>⌥</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Focus the window to the left, below, above, or to the right |
+| <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Move the window that way |
+| <kbd>⌥</kbd><kbd>-</kbd> / <kbd>⌥</kbd><kbd>=</kbd> | Shrink or grow the window |
+| <kbd>⌥</kbd><kbd>f</kbd> | Fullscreen inside AeroSpace |
+| <kbd>⌥</kbd><kbd>/</kbd> | Tiles, and flip between horizontal and vertical |
+| <kbd>⌥</kbd><kbd>,</kbd> | Accordion, and flip between horizontal and vertical |
+| <kbd>⌥</kbd><kbd>s</kbd> / <kbd>⌥</kbd><kbd>w</kbd> / <kbd>⌥</kbd><kbd>e</kbd> | Vertical accordion, horizontal accordion, tiles |
+| <kbd>⌥</kbd><kbd>⇧</kbd><kbd>space</kbd> | Float the window, or tile it again |
+| <kbd>⌥</kbd><kbd>c</kbd> | Float the window centred on its monitor at 50% of the monitor. Press again for 66%, then 80%, then tiling again |
+| <kbd>⌥</kbd><kbd>[</kbd> / <kbd>⌥</kbd><kbd>]</kbd> | Float the window into the left or right half of its monitor |
+| <kbd>⌥</kbd><kbd>`</kbd> | Show or hide Rex's quick terminal, on the monitor with the mouse |
+
+### Workspaces
+
+Workspaces 1 to 8 always exist. With an external monitor connected, 1 Terminal, 2 Code and 3 Browse start on it, and 4 Comms, 5 Misc and 6 Media start on the built-in display. `aerospace-place-workspaces` puts them there when AeroSpace starts and when a monitor comes or goes. The pin is soft, so any workspace can be summoned to any monitor. With the laptop alone, all eight are on the built-in display.
+
+| Key | Does |
+|---|---|
+| <kbd>⌥</kbd><kbd>1</kbd> … <kbd>8</kbd> | Go to the workspace, on whichever monitor shows it |
+| <kbd>⌥</kbd><kbd>⇧</kbd><kbd>1</kbd> … <kbd>8</kbd> | Send the window to the workspace |
+| <kbd>⌥</kbd><kbd>⌃</kbd><kbd>1</kbd> … <kbd>8</kbd> | Pull the workspace onto the focused monitor |
+| <kbd>⌥</kbd><kbd>tab</kbd> | Go back to the previous workspace |
+| <kbd>⌥</kbd><kbd>⇧</kbd><kbd>tab</kbd> | Move the workspace to the next monitor |
+
+### Monitors
+
+| Key | Does |
+|---|---|
+| <kbd>⌥</kbd><kbd>⌃</kbd><kbd>h</kbd> / <kbd>l</kbd> | Focus the monitor to the left or right |
+| <kbd>⌥</kbd><kbd>⌃</kbd><kbd>⇧</kbd><kbd>h</kbd> / <kbd>l</kbd> | Send the window to that monitor and follow it |
+
+### Service mode
+
+<kbd>⌥</kbd><kbd>⇧</kbd><kbd>;</kbd> enters service mode. Each of these keys acts once and returns to normal mode.
+
+| Key | Does |
+|---|---|
+| <kbd>esc</kbd> | Reload the config |
+| <kbd>r</kbd> | Flatten the workspace's layout |
+| <kbd>f</kbd> | Float the window, or tile it again |
+| <kbd>p</kbd> | Put workspaces 1 to 6 back on their monitors |
+| <kbd>backspace</kbd> | Close every window but the focused one |
+| <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Join the window with its neighbour that way |
+
+<kbd>⌥</kbd><kbd>⇧</kbd><kbd>c</kbd> reloads the config from normal mode.
+
+### Keys these shadow
+
+AeroSpace and Hammerspoon take their keys before any app sees them. These keys no longer reach the terminal:
+
+- <kbd>⌥</kbd><kbd>c</kbd>: fzf's change-directory widget. Use `zi` or `cd **<tab>` instead.
+- <kbd>⌥</kbd><kbd>k</kbd>: tmux's clear-screen binding, `M-k` in `tmux.conf`. AeroSpace already took this key before these changes.
+
+The tmux and herdr prefix <kbd>⌃</kbd><kbd>a</kbd>, Rex's <kbd>⌃</kbd><kbd>a</kbd> chords, and tmux's <kbd>⌃</kbd><kbd>1</kbd> … <kbd>9</kbd> don't overlap with these keys. Hyper+letter stays with Hammerspoon's app launchers.
