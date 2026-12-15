@@ -1,0 +1,35 @@
+#!/bin/bash
+# Put AeroSpace workspaces 1-3 (Terminal, Code, Browse) on the external
+# monitor and 4-6 (Comms, Misc, Media) on the built-in one. With one monitor
+# there is nothing to place.
+#
+# A soft pin, not workspace-to-monitor-force-assignment: AeroSpace's
+# summon-workspace refuses a force-assigned workspace, and alt-ctrl-N must
+# pull any workspace onto the focused monitor. AeroSpace runs this at startup,
+# Hammerspoon when a monitor comes or goes, and service mode `p` on demand.
+set -uo pipefail
+
+# Hammerspoon starts this with a PATH that has no Homebrew.
+aerospace=/opt/homebrew/bin/aerospace
+
+builtin='' external=''
+while IFS='|' read -r id name; do
+  if [[ $name == *[Bb]uilt-in* ]]; then
+    builtin=${builtin:-$id}
+  else
+    external=${external:-$id}
+  fi
+done < <("$aerospace" list-monitors --format '%{monitor-id}|%{monitor-name}')
+
+[[ -n $builtin && -n $external ]] || exit 0
+
+# Moving a hidden workspace shows it on its new monitor. Show again what each
+# monitor showed, and focus the focused workspace last.
+focused=$("$aerospace" list-workspaces --focused)
+visible=$("$aerospace" list-workspaces --monitor all --visible)
+for ws in 1 2 3; do "$aerospace" move-workspace-to-monitor --workspace "$ws" "$external"; done
+for ws in 4 5 6; do "$aerospace" move-workspace-to-monitor --workspace "$ws" "$builtin"; done
+for ws in $visible; do
+  [[ $ws == "$focused" ]] || "$aerospace" workspace "$ws"
+done
+"$aerospace" workspace "$focused"

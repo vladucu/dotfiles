@@ -47,6 +47,83 @@ for modifier, keyActions in pairs(bindings) do
   end
 end
 
+--
+-- Floating windows. AeroSpace tiles but can't place a window, so these float
+-- it through AeroSpace and place it here. Keys are listed in docs/keyboard.md.
+--
+
+local aerospace = '/opt/homebrew/bin/aerospace'
+
+local function aerospaceRun(args)
+  local out = hs.execute(aerospace .. ' ' .. args)
+  return (out or ''):gsub('%s+$', '')
+end
+
+local function isFloating()
+  return aerospaceRun('list-windows --focused --format %{window-layout}') == 'floating'
+end
+
+local function float(win)
+  if not isFloating() then aerospaceRun('layout floating') end
+end
+
+-- alt-c: float the window centred on its monitor at 50%, then 66%, then 80%,
+-- then tile it again.
+local centerSizes = { 0.5, 0.66, 0.8 }
+CenterStep = {}
+
+local function cycleCenter()
+  local win = hs.window.focusedWindow()
+  if not win then return end
+  local id = win:id()
+  local step = isFloating() and (CenterStep[id] or 0) + 1 or 1
+  if step > #centerSizes then
+    CenterStep[id] = nil
+    aerospaceRun('layout tiling')
+    return
+  end
+  CenterStep[id] = step
+  float(win)
+  local screen = win:screen():frame()
+  local w, h = screen.w * centerSizes[step], screen.h * centerSizes[step]
+  win:setFrame({ x = screen.x + (screen.w - w) / 2, y = screen.y + (screen.h - h) / 2, w = w, h = h })
+end
+
+-- alt-[ and alt-]: float the window into the left or right half of its monitor.
+local function snapHalf(side)
+  return function()
+    local win = hs.window.focusedWindow()
+    if not win then return end
+    CenterStep[win:id()] = nil
+    float(win)
+    local screen = win:screen():frame()
+    local x = side == 'left' and screen.x or screen.x + screen.w / 2
+    win:setFrame({ x = x, y = screen.y, w = screen.w / 2, h = screen.h })
+  end
+end
+
+table.insert(Hotkeys, hs.hotkey.bind({ 'alt' }, 'c', cycleCenter))
+table.insert(Hotkeys, hs.hotkey.bind({ 'alt' }, '[', snapHalf('left')))
+table.insert(Hotkeys, hs.hotkey.bind({ 'alt' }, ']', snapHalf('right')))
+
+--
+-- Rex's quick terminal, on the monitor with the mouse (Rex: Settings >
+-- Interface > Quick Terminal Window > Open on). The same key hides it.
+--
+
+table.insert(Hotkeys, hs.hotkey.bind({ 'alt' }, '`', function()
+  hs.osascript.applescript('tell application id "com.superlogical.rex" to perform "client.quick_terminal.toggle"')
+end))
+
+--
+-- Put AeroSpace's workspaces 1-3 on the external monitor and 4-6 on the
+-- built-in whenever a monitor comes or goes.
+--
+
+ScreenWatcher = hs.screen.watcher.new(function()
+  hs.task.new(os.getenv('HOME') .. '/.local/bin/aerospace-place-workspaces', nil):start()
+end):start()
+
 ----
 ---- Meetily auto-launch on Google Meet
 ----
