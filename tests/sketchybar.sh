@@ -37,6 +37,7 @@ grep -q "0xff$(grep -A0 'catppuccin-mocha' "$repo/home/.chezmoidata/themes.yaml"
 # workspaces.sh against stubs: 1 and 2 on display 2, 1 focused; 4 and 6 on
 # display 1, 6 visible; 3, 5, 7, 8 empty and hidden; 9 is not ours.
 mkdir -p "$tmp/stub"
+export TMPDIR=$tmp/ # the plugin's cache, kept apart from the live bar's
 cat >"$tmp/stub/aerospace" <<'EOF'
 #!/bin/bash
 case $1 in
@@ -57,5 +58,24 @@ eq "ws.2 hidden with apps, one icon per app" "$(item 2 | grep -o 'display=2 icon
 eq "ws.3 empty, not drawn" "$(item 3)" "drawing=off display=2"
 eq "ws.6 visible on display 1, a surface pill" "$(item 6 | grep -o 'display=1 icon.color=F\|background.color=S\|drawing=on$' | tr '\n' ' ')" "display=1 icon.color=F background.color=S drawing=on "
 [[ $args == *"ws.9"* ]] && bad "ws.9 drawn" || ok "only workspaces 1-8"
+
+# Fast path: a workspace change restyles its two items before any aerospace
+# query, from the redraw above's cache. 2 has windows and stays muted; 1 takes
+# the accent. A click does the same from the cached focus, and never queries.
+printf '#!/bin/bash\necho "aerospace $1" >>"%s/calls"\n' "$tmp" >"$tmp/stub/aerospace"
+printf '#!/bin/bash\necho "sketchybar $*" >>"%s/calls"\n' "$tmp" >"$tmp/stub/sketchybar"
+ws_run() { PATH="$tmp/stub:$PATH" FG=F MUTED=M ACCENT=A ACCENT_TINT=T SURFACE=S "$@"; }
+: >"$tmp/calls"
+ws_run env FOCUSED_WORKSPACE=1 PREV_WORKSPACE=2 bash "$dir/plugins/workspaces.sh"
+first=$(head -1 "$tmp/calls")
+eq "workspace change: sketchybar before aerospace" "${first%% *}" sketchybar
+eq "ws.1 takes the accent" "$(grep -o 'ws.1 drawing=on icon.color=A' <<<"$first")" "ws.1 drawing=on icon.color=A"
+eq "ws.2 goes muted, its icons kept" "$(grep -o 'ws.2 drawing=on icon.color=M icon.padding_right=6 label.drawing=on' <<<"$first")" \
+  "ws.2 drawing=on icon.color=M icon.padding_right=6 label.drawing=on"
+grep -q '^aerospace list-windows' "$tmp/calls" && ok "then the full redraw" || bad "no full redraw after the fast path"
+: >"$tmp/calls"
+ws_run bash "$dir/plugins/workspaces.sh" click 3
+eq "click: one sketchybar call, no aerospace" "$(cut -d' ' -f1-4 "$tmp/calls")" "sketchybar --set ws.3 drawing=on"
+grep -q -- "--set ws.1 drawing=" "$tmp/calls" && ok "click: the focused workspace is restyled" || bad "click: ws.1 not restyled"
 
 finish

@@ -36,7 +36,8 @@ sketchybar --default \
 
 # AeroSpace's two triggers. The workspaces redraw on both: a workspace change
 # can move a workspace to another monitor, and a focus change follows a window
-# moved to another workspace.
+# moved to another workspace. plugins/workspaces.sh restyles the two workspaces
+# of a change at once, then collapses each burst of events into one redraw.
 sketchybar --add event aerospace_workspace_change \
   --add event aerospace_focus_change
 
@@ -46,6 +47,8 @@ sketchybar --add event aerospace_workspace_change \
 #   visible, other monitor  fg on a surface pill
 #   hidden, with windows    muted, no pill
 #   hidden and empty        not drawn
+# A click highlights its workspace at once, while AeroSpace switches to it.
+WS_ENV="FG=$FG MUTED=$MUTED ACCENT=$ACCENT ACCENT_TINT=$ACCENT_TINT SURFACE=$SURFACE"
 for ws in 1 2 3 4 5 6 7 8; do
   sketchybar --add item "ws.$ws" left --set "ws.$ws" \
     icon="$ws" icon.font="$BOLD_FONT" \
@@ -54,14 +57,14 @@ for ws in 1 2 3 4 5 6 7 8; do
     background.corner_radius=7 background.height=24 background.border_color="$ACCENT" \
     background.drawing=off \
     padding_right=4 \
-    click_script="aerospace workspace $ws"
+    click_script="aerospace workspace $ws & $WS_ENV $PLUGIN_DIR/workspaces.sh click $ws"
 done
 
 # Hidden; it redraws all eight workspace items in one sketchybar call.
 # SketchyBar runs the script line with sh, which hands it the theme's colours.
 sketchybar --add item workspaces left --set workspaces \
   drawing=off updates=on \
-  script="FG=$FG MUTED=$MUTED ACCENT=$ACCENT ACCENT_TINT=$ACCENT_TINT SURFACE=$SURFACE $PLUGIN_DIR/workspaces.sh" \
+  script="$WS_ENV $PLUGIN_DIR/workspaces.sh" \
   --subscribe workspaces aerospace_workspace_change aerospace_focus_change \
   space_windows_change front_app_switched display_change system_woke
 
