@@ -1,0 +1,12 @@
+# Window-manager palette per `.theme`, for SketchyBar and JankyBorders.
+# Hex RGB without `#`; each tool adds its own alpha.
+#   bg       bar and popup background
+#   surface  a raised item, such as the highlighted workspace
+#   muted    secondary text and empty workspaces
+#   fg       primary text
+#   accent   the focused window's border and the active workspace
+themes:
+  catppuccin-mocha: { bg: "1e1e2e", surface: "313244", muted: "6c7086", fg: "cdd6f4", accent: "cba6f7", green: "a6e3a1", yellow: "f9e2af", red: "f38ba8" }
+  dracula:          { bg: "282a36", surface: "44475a", muted: "6272a4", fg: "f8f8f2", accent: "bd93f9", green: "50fa7b", yellow: "f1fa8c", red: "ff5555" }
+  one-half-dark:    { bg: "282c34", surface: "3e4452", muted: "5c6370", fg: "dcdfe4", accent: "61afef", green: "98c379", yellow: "e5c07b", red: "e06c75" }
+  snazzy:           { bg: "282a36", surface: "43454f", muted: "78787e", fg: "eff0eb", accent: "57c7ff", green: "5af78e", yellow: "f3f99d", red: "ff5c57" }
