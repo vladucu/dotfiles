@@ -47,6 +47,7 @@ packages:
       - "kubergrunt"
       - "lazygit"
       - "less"
+      - "libpq" # Postgres client libraries and tools, keg-only
       - "schpet/tap/linear" # Linear CLI
       - "lsd"
       - "mas" # Mac App Store CLI - required for mas apps below
@@ -58,6 +59,7 @@ packages:
       - "yakitrak/yakitrak/notesmd-cli" # renamed from obsidian-cli
       - "nushell"
       - "opencode"
+      - "openssl@3" # mise builds Ruby against it
       - "steipete/tap/peekaboo"
       - "pinentry-mac"
       - "postgresql@18"
