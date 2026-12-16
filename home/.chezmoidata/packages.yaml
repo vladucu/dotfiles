@@ -9,12 +9,14 @@
 packages:
   darwin:
     brews:
+      - "act"
       - "vjeantet/tap/alerter" # herdr-focus-notify sends notifications through it
       - "ast-grep"
       - "awk"
       - "awscli"
       - "bash"
       - "bat"
+      - "btop"
       - "chezmoi"
       - "cmake"
       - "coreutils"
@@ -28,40 +30,60 @@ packages:
       - "gh"
       - "ghq"
       - "git-delta"
+      - "git-filter-repo"
       - "git-lfs" # filter.lfs in git config
       - "git"
+      - "gitleaks" # scripts/verify and the pre-commit hook run it
       - "gnupg"
       - "helm"
       - "herdr"
       - "hunk" # pager in git and jj config
+      - "hyperfine"
+      - "imagemagick"
       - "jj"
+      - "jjui"
       - "jq"
       - "kubernetes-cli"
       - "kubergrunt"
       - "lazygit"
       - "less"
+      - "schpet/tap/linear" # Linear CLI
       - "lsd"
       - "mas" # Mac App Store CLI - required for mas apps below
       - "mise"
+      - "mpv"
       - "navi"
       - "ncurses"
       - "neovim"
       - "yakitrak/yakitrak/notesmd-cli" # renamed from obsidian-cli
+      - "nushell"
+      - "opencode"
       - "steipete/tap/peekaboo"
       - "pinentry-mac"
       - "postgresql@18"
+      - "datadog-labs/pack/pup" # Datadog CLI
       - "reattach-to-user-namespace"
       - "ripgrep"
       - "sheldon"
       - "shellcheck"
       - "felixkratz/formulae/sketchybar" # started by AeroSpace
+      - "summarize"
       - "terminal-notifier"
       - "tig"
+      - "tlrc" # official tldr client; homebrew-core dropped tldr
       - "tmux"
       - "tmuxinator"
+      - "tree"
       - "tree-sitter"
+      - "tree-sitter-cli" # nvim-treesitter builds parsers with it
+      - "ttyd"
+      - "uv"
       - "hashicorp/tap/vault" # homebrew/core dropped vault after its BUSL relicense
+      - "watchexec"
+      - "watchman"
       - "wget"
+      - "zig"
+      - "zizmor"
       - "zoxide"
       - "zsh"
     casks:
