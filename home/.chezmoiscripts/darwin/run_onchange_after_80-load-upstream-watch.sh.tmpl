@@ -1,0 +1,19 @@
+#!/bin/bash
+# Load vstack's daily upstream watch into launchd, again whenever its plist
+# changes. A fresh Mac without the vstack checkout loads it anyway: the job
+# then fails into ~/Library/Logs/vstack-upstream-watch.err.log.
+# plist hash: {{ includeTemplate "private_Library/LaunchAgents/io.vstack.upstream-watch.plist.tmpl" . | sha256sum }}
+set -eufo pipefail
+
+{{ template "utils" }}
+
+title "[80 - launchd - vstack upstream watch]"
+
+domain="gui/$(id -u)"
+label=io.vstack.upstream-watch
+
+# Not loaded yet, on the first apply: bootout fails, which is fine.
+launchctl bootout "$domain/$label" 2>/dev/null || true
+launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist"
+
+success "$label loaded"
