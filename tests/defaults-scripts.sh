@@ -8,7 +8,7 @@ scripts=$out/.chezmoiscripts/darwin
 
 # Stubs log every call, so the scripts touch no real preference.
 mkdir "$tmp/stub"
-for cmd in defaults osascript; do
+for cmd in defaults osascript killall; do
   printf '#!/bin/sh\necho "%s $*" >>"$LOG"\n' "$cmd" >"$tmp/stub/$cmd"
 done
 printf '#!/bin/sh\nexit "${RUNNING:-1}"\n' >"$tmp/stub/pgrep"
@@ -29,5 +29,12 @@ eq "menu bar: shown always, then the change announced" "$(run preferences-menu-b
 defaults write com.apple.controlcenter AutoHideMenuBarOption -int 3
 osascript"
 eq "menu bar: the notification it posts" "$(grep -o 'AppleInterfaceMenuBarHidingChangedNotification' "$tmp/log.preferences-menu-bar")" AppleInterfaceMenuBarHidingChangedNotification
+
+# AeroSpace is in packages.yaml, so separate Spaces per display go off.
+eq "aerospace: one Space across displays, windows grouped by app" "$(run preferences-aerospace | grep -v '^defaults read')" \
+  "defaults write com.apple.spaces spans-displays -bool true
+defaults write com.apple.dock expose-group-apps -bool true
+killall Dock"
+eq "aerospace: asks for a logout when the setting changes" "$(grep -c 'Log out' "$tmp/out.preferences-aerospace")" 1
 
 finish

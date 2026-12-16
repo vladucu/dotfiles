@@ -4,6 +4,8 @@
 # quick terminal), since AeroSpace can't place a window itself.
 config-version = 2
 start-at-login = true
+# A `chezmoi apply` that changes this file reloads AeroSpace by itself.
+auto-reload-config = true
 
 # aerospace-place-workspaces (~/.local/bin) puts 1-3 on the external monitor
 # and 4-6 on the built-in. Hammerspoon reruns it when a monitor comes or goes.
@@ -28,7 +30,7 @@ enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 accordion-padding = 30
 default-root-container-layout = 'tiles'
-# A wide monitor tiles side by side, so the DELL gives code two columns.
+# A wide monitor tiles side by side: the DELL holds two or three columns.
 default-root-container-orientation = 'auto'
 automatically-unhide-macos-hidden-apps = false
 
@@ -43,31 +45,36 @@ preset = 'qwerty'
 # No placement rule: `summon-workspace` refuses a workspace that
 # workspace-to-monitor-force-assignment pins to another monitor.
 
-# Gaps on any external monitor, none on the built-in. With `.sketchybar` on,
+# Gaps on any external monitor, none on the built-in. The DELL U3225QE (32",
+# 3360 pt wide) adds 200 pt at each side, so a lone window stays near the
+# middle and three columns keep about 980 pt each. With `.sketchybar` on,
 # the macOS menu bar autohides and SketchyBar (32 px) takes its place: the
 # built-in keeps the notch strip out of its visible frame, an external monitor
 # doesn't, so its top gap makes room for the bar.
 [gaps]
 inner.horizontal = [{ monitor.built-in = 0 }, 8]
 inner.vertical = [{ monitor.built-in = 0 }, 8]
-outer.left = [{ monitor.built-in = 0 }, 8]
+outer.left = [{ monitor.built-in = 0 }, { monitor.'DELL U3225QE' = 200 }, 8]
 outer.bottom = [{ monitor.built-in = 0 }, 8]
 outer.top = [{ monitor.built-in = 0 }, {{ if .sketchybar }}40{{ else }}8{{ end }}]
-outer.right = [{ monitor.built-in = 0 }, 8]
+outer.right = [{ monitor.built-in = 0 }, { monitor.'DELL U3225QE' = 200 }, 8]
 
 [mode.main.binding]
-alt-slash = 'layout tiles horizontal vertical'
-alt-comma = 'layout accordion horizontal vertical'
+# The layout keys tile a floating window first, so they always act on the
+# tiling tree. alt-c (Hammerspoon) and alt-shift-space are the ways to float.
+alt-slash = ['layout tiling', 'layout tiles horizontal vertical']
+alt-comma = ['layout tiling', 'layout accordion horizontal vertical']
 
-alt-h = 'focus left'
+# Left and right cross to the other monitor at the edge of this one.
+alt-h = 'focus --boundaries all-monitors-outer-frame left'
 alt-j = 'focus down'
 alt-k = 'focus up'
-alt-l = 'focus right'
+alt-l = 'focus --boundaries all-monitors-outer-frame right'
 
-alt-shift-h = 'move left'
+alt-shift-h = 'move --boundaries all-monitors-outer-frame left'
 alt-shift-j = 'move down'
 alt-shift-k = 'move up'
-alt-shift-l = 'move right'
+alt-shift-l = 'move --boundaries all-monitors-outer-frame right'
 
 # Monitors: focus one, or send the window there and follow it.
 alt-ctrl-h = 'focus-monitor left'
@@ -76,17 +83,18 @@ alt-ctrl-shift-h = 'move-node-to-monitor --focus-follows-window left'
 alt-ctrl-shift-l = 'move-node-to-monitor --focus-follows-window right'
 
 alt-f = 'fullscreen'
-alt-s = 'layout v_accordion'
-alt-w = 'layout h_accordion'
-alt-e = 'layout tiles horizontal vertical'
+alt-s = ['layout tiling', 'layout v_accordion']
+alt-w = ['layout tiling', 'layout h_accordion']
+alt-e = ['layout tiling', 'layout tiles horizontal vertical']
 alt-shift-space = 'layout floating tiling'
 
 alt-minus = 'resize smart -50'
 alt-equal = 'resize smart +50'
+alt-0 = 'balance-sizes'
 
-alt-1 = 'workspace 1' # Terminal
-alt-2 = 'workspace 2' # Code
-alt-3 = 'workspace 3' # Browse
+alt-1 = 'workspace 1' # Agents: Rex and Ultimate
+alt-2 = 'workspace 2' # Code: Zed, plus Rex when needed
+alt-3 = 'workspace 3' # Web
 alt-4 = 'workspace 4' # Comms
 alt-5 = 'workspace 5' # Misc
 alt-6 = 'workspace 6' # Media
@@ -130,13 +138,20 @@ alt-shift-j = ['join-with down', 'mode main']
 alt-shift-k = ['join-with up', 'mode main']
 alt-shift-l = ['join-with right', 'mode main']
 
+# Workspaces hold a context, two or three apps tiled side by side, not one
+# app stretched across the DELL.
 [[on-window-detected]]
 if.app-id = 'com.mitchellh.ghostty'
-run = ['layout floating tiling', 'move-node-to-workspace 1', 'layout floating tiling']
+run = 'move-node-to-workspace 1'
 
 [[on-window-detected]]
 if.app-id = 'com.superlogical.rex'
-run = ['layout floating tiling', 'move-node-to-workspace 1', 'layout floating tiling']
+run = 'move-node-to-workspace 1'
+
+# Ultimate, installed as a Chrome app with its own bundle id.
+[[on-window-detected]]
+if.app-id = 'com.google.Chrome.app.ncfokfadnkcfpohemcdgjfgkfapeihoj'
+run = 'move-node-to-workspace 1'
 
 [[on-window-detected]]
 if.app-id = 'com.todesktop.230313mzl4w4u92'
@@ -152,11 +167,11 @@ run = 'move-node-to-workspace 2'
 
 [[on-window-detected]]
 if.app-id = 'company.thebrowser.Browser'
-run = ['move-node-to-workspace 3', 'layout v_accordion']
+run = 'move-node-to-workspace 3'
 
 [[on-window-detected]]
 if.app-id = 'com.google.Chrome'
-run = ['move-node-to-workspace 3', 'layout v_accordion']
+run = 'move-node-to-workspace 3'
 
 [[on-window-detected]]
 if.app-id = 'ru.keepcoder.Telegram'

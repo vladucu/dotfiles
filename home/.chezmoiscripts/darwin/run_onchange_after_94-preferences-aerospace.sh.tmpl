@@ -1,0 +1,27 @@
+{{ if has "nikitabobko/tap/aerospace" .packages.darwin.casks -}}
+#!/bin/bash
+# The macOS settings AeroSpace's guide asks for, while AeroSpace is in
+# .chezmoidata/packages.yaml:
+#   spans-displays true      "Displays have separate Spaces" off. With it on,
+#                            focus jumps to the wrong window across monitors
+#                            and AeroSpace slows down (AeroSpace #101, #289,
+#                            #333). macOS reads it at login.
+#   expose-group-apps true   Mission Control "Group windows by application",
+#                            so it shows the windows AeroSpace hides full size.
+set -eufo pipefail
+
+{{ template "utils" }}
+
+title "[94 - macOS preferences - AeroSpace]"
+
+was=$(defaults read com.apple.spaces spans-displays 2>/dev/null || echo 0)
+defaults write com.apple.spaces spans-displays -bool true
+defaults write com.apple.dock expose-group-apps -bool true
+killall Dock &>/dev/null || true
+
+if [[ $was != 1 ]]; then
+  warn "Log out and back in: \"Displays have separate Spaces\" changes at login."
+fi
+
+success "Displays share one Space, and Mission Control groups windows by app"
+{{ end -}}

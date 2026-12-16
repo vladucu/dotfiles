@@ -42,13 +42,19 @@ AeroSpace binds most of these keys in `home/private_dot_config/aerospace/aerospa
 
 | Key | Does |
 |---|---|
-| <kbd>⌥</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Focus the window to the left, below, above, or to the right |
-| <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Move the window that way |
+| <kbd>⌥</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Focus the window to the left, below, above, or to the right. Left and right cross to the other monitor at the edge |
+| <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Move the window that way, across monitors too |
 | <kbd>⌥</kbd><kbd>-</kbd> / <kbd>⌥</kbd><kbd>=</kbd> | Shrink or grow the window |
+| <kbd>⌥</kbd><kbd>0</kbd> | Give every window on the workspace the same size |
 | <kbd>⌥</kbd><kbd>f</kbd> | Fullscreen inside AeroSpace |
 | <kbd>⌥</kbd><kbd>/</kbd> | Tiles, and flip between horizontal and vertical |
 | <kbd>⌥</kbd><kbd>,</kbd> | Accordion, and flip between horizontal and vertical |
 | <kbd>⌥</kbd><kbd>s</kbd> / <kbd>⌥</kbd><kbd>w</kbd> / <kbd>⌥</kbd><kbd>e</kbd> | Vertical accordion, horizontal accordion, tiles |
+
+Windows tile by default. The layout keys above tile a floating window first, so they never seem to do nothing. Only these keys float one:
+
+| Key | Does |
+|---|---|
 | <kbd>⌥</kbd><kbd>⇧</kbd><kbd>space</kbd> | Float the window, or tile it again |
 | <kbd>⌥</kbd><kbd>c</kbd> | Float the window centred on its monitor at 50% of the monitor. Press again for 66%, then 80%, then tiling again |
 | <kbd>⌥</kbd><kbd>[</kbd> / <kbd>⌥</kbd><kbd>]</kbd> | Float the window into the left or right half of its monitor |
@@ -56,7 +62,7 @@ AeroSpace binds most of these keys in `home/private_dot_config/aerospace/aerospa
 
 ### Workspaces
 
-Workspaces 1 to 8 always exist. With an external monitor connected, 1 Terminal, 2 Code and 3 Browse start on it, and 4 Comms, 5 Misc and 6 Media start on the built-in display. `aerospace-place-workspaces` puts them there when AeroSpace starts and when a monitor comes or goes. The pin is soft, so any workspace can be summoned to any monitor. With the laptop alone, all eight are on the built-in display.
+Workspaces 1 to 8 always exist. Each holds a context of two or three apps tiled side by side: 1 Agents (Rex and Ultimate), 2 Code (Zed, with Rex beside it when needed), 3 Web. The DELL keeps 200 pt free at each side, so a lone window stays near the middle. With an external monitor connected, 1, 2 and 3 start on it, and 4 Comms, 5 Misc and 6 Media start on the built-in display. `aerospace-place-workspaces` puts them there when AeroSpace starts and when a monitor comes or goes. The pin is soft, so any workspace can be summoned to any monitor. With the laptop alone, all eight are on the built-in display.
 
 | Key | Does |
 |---|---|
@@ -86,7 +92,9 @@ Workspaces 1 to 8 always exist. With an external monitor connected, 1 Terminal, 
 | <kbd>backspace</kbd> | Close every window but the focused one |
 | <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Join the window with its neighbour that way |
 
-<kbd>⌥</kbd><kbd>⇧</kbd><kbd>c</kbd> reloads the config from normal mode. A reload doesn't start JankyBorders, since `after-startup-command` runs only when AeroSpace starts: without a restart, start it with `borders &`.
+AeroSpace reloads its config by itself when `chezmoi apply` changes it, and <kbd>⌥</kbd><kbd>⇧</kbd><kbd>c</kbd> reloads it by hand. A reload doesn't start JankyBorders, since `after-startup-command` runs only when AeroSpace starts: without a restart, start it with `borders &`.
+
+`run_onchange_after_94-preferences-aerospace.sh` turns off **Displays have separate Spaces** and turns on Mission Control's **Group windows by application**, as AeroSpace's guide asks, while AeroSpace is in `packages.yaml`. The first takes effect at the next login. With one Space across displays, the macOS menu bar shows on the main display only.
 
 SketchyBar is parked: AeroSpace doesn't start it and the macOS menu bar shows always. Its config and plugins still deploy. To bring it back, set `sketchybar: true` in `home/.chezmoidata/sketchybar.yaml` and apply: AeroSpace starts the bar on its next start (or run `sketchybar &`), external monitors get a 40 px top gap for it, and the menu bar hides always.
 
