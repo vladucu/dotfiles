@@ -1,5 +1,6 @@
 #!/bin/bash
-# SketchyBar: the bar redraws on the events AeroSpace triggers, takes its
+# SketchyBar: parked behind `.sketchybar` (false), so AeroSpace doesn't start it
+# and leaves no room for it. Its config still deploys, and the bar redraws on the events AeroSpace triggers, takes its
 # colours from the theme, and plugins/workspaces.sh puts each workspace on its
 # monitor's display. The workspace script runs here against stub aerospace and
 # sketchybar commands, so no GUI is needed.
@@ -15,8 +16,13 @@ for f in "$rc" "$dir"/plugins/{workspaces,front_app,battery,clock,icon_map}.sh; 
 done
 ok "rc and plugins are executable"
 
+# Parked: AeroSpace starts no bar, and an external's top gap is the usual 8 px.
+toml=$out/.config/aerospace/aerospace.toml
+grep -q "exec-and-forget sketchybar'" "$toml" && bad "AeroSpace starts the parked bar" || ok "AeroSpace doesn't start the bar"
+eq "external top gap without the bar" "$(grep '^outer.top' "$toml")" "outer.top = [{ monitor.built-in = 0 }, 8]"
+
 # Every event AeroSpace triggers is declared and redraws the workspaces.
-triggers=$(grep -o 'sketchybar --trigger [a-z_]*' "$repo/home/private_dot_config/aerospace/aerospace.toml" | awk '{print $3}' | sort -u)
+triggers=$(grep -o 'sketchybar --trigger [a-z_]*' "$toml" | awk '{print $3}' | sort -u)
 eq "aerospace triggers" "$(printf '%s\n' "$triggers" | tr '\n' ' ')" "aerospace_focus_change aerospace_workspace_change "
 subscribed=$(sed -n '/--subscribe workspaces/,/^$/p' "$rc")
 for e in $triggers; do

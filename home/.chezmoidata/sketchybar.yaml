@@ -1,0 +1,4 @@
+# SketchyBar in place of the macOS menu bar. Parked (false): AeroSpace doesn't
+# start the bar, externals keep the usual 8 px top gap, and the menu bar always
+# shows. Set true and apply to bring the bar back; its config stays deployed.
+sketchybar: false

@@ -23,9 +23,10 @@ eq "Rex: no restart notice while it is quit" "$(grep -c 'Quit and reopen' "$tmp/
 RUNNING=0 run preferences-rex >/dev/null
 eq "Rex: a restart notice while it runs" "$(grep -c 'Quit and reopen' "$tmp/out.preferences-rex")" 1
 
-eq "menu bar: hidden always, then the change announced" "$(run preferences-menu-bar | sed 's/osascript .*/osascript/')" \
-  "defaults write NSGlobalDomain _HIHideMenuBar -bool true
-defaults write com.apple.controlcenter AutoHideMenuBarOption -int 0
+# SketchyBar is parked (.sketchybar false), so the menu bar shows always.
+eq "menu bar: shown always, then the change announced" "$(run preferences-menu-bar | sed 's/osascript .*/osascript/')" \
+  "defaults write NSGlobalDomain _HIHideMenuBar -bool false
+defaults write com.apple.controlcenter AutoHideMenuBarOption -int 3
 osascript"
 eq "menu bar: the notification it posts" "$(grep -o 'AppleInterfaceMenuBarHidingChangedNotification' "$tmp/log.preferences-menu-bar")" AppleInterfaceMenuBarHidingChangedNotification
 
