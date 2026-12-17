@@ -82,6 +82,12 @@ alt-ctrl-l = 'focus-monitor right'
 alt-ctrl-shift-h = 'move-node-to-monitor --focus-follows-window left'
 alt-ctrl-shift-l = 'move-node-to-monitor --focus-follows-window right'
 
+# Wrap the window and its neighbour that way in a new container.
+alt-cmd-shift-h = 'join-with left'
+alt-cmd-shift-j = 'join-with down'
+alt-cmd-shift-k = 'join-with up'
+alt-cmd-shift-l = 'join-with right'
+
 alt-f = 'fullscreen'
 alt-s = ['layout tiling', 'layout v_accordion']
 alt-w = ['layout tiling', 'layout h_accordion']
@@ -91,6 +97,7 @@ alt-shift-space = 'layout floating tiling'
 alt-minus = 'resize smart -50'
 alt-equal = 'resize smart +50'
 alt-0 = 'balance-sizes'
+alt-shift-r = 'mode resize'
 
 alt-1 = 'workspace 1' # Agents: Rex and Ultimate
 alt-2 = 'workspace 2' # Code: Zed, plus Rex when needed
@@ -121,6 +128,8 @@ alt-ctrl-7 = 'summon-workspace 7'
 alt-ctrl-8 = 'summon-workspace 8'
 
 alt-tab = 'workspace-back-and-forth'
+# The previous window, or the previous workspace when it has none.
+alt-quote = 'focus-back-and-forth || workspace-back-and-forth'
 alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
 
 alt-shift-c = 'reload-config'
@@ -133,10 +142,17 @@ f = ['layout floating tiling', 'mode main']
 backspace = ['close-all-windows-but-current', 'mode main']
 p = ['exec-and-forget aerospace-place-workspaces', 'mode main'] # put summoned workspaces back
 
-alt-shift-h = ['join-with left', 'mode main']
-alt-shift-j = ['join-with down', 'mode main']
-alt-shift-k = ['join-with up', 'mode main']
-alt-shift-l = ['join-with right', 'mode main']
+# Stays in the mode until enter or esc, so a window resizes in steps.
+[mode.resize.binding]
+h = 'resize width -50'
+l = 'resize width +50'
+j = 'resize height +50'
+k = 'resize height -50'
+minus = 'resize smart -50'
+equal = 'resize smart +50'
+0 = 'balance-sizes'
+enter = 'mode main'
+esc = 'mode main'
 
 # Workspaces hold a context, two or three apps tiled side by side, not one
 # app stretched across the DELL.
@@ -215,4 +231,13 @@ run = 'move-node-to-workspace 8'
 
 [[on-window-detected]]
 if.app-id = 'com.1password.1password'
+run = 'layout floating'
+
+# Settings windows float where they open.
+[[on-window-detected]]
+if.app-id = 'com.apple.systempreferences'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'org.pqrs.Karabiner-Elements.Settings'
 run = 'layout floating'

@@ -21,6 +21,16 @@ ok "aerospace.toml parses"
 
 eq "no chord is bound twice in main mode" "$(sort <<<"$chords" | uniq -d)" ""
 
+# A mode with no way out traps the keyboard until AeroSpace restarts.
+trapped=$(python3 -I -c '
+import sys, tomllib
+modes = tomllib.load(open(sys.argv[1], "rb"))["mode"]
+for name, mode in modes.items():
+    esc = mode["binding"].get("esc", "")
+    if name != "main" and "mode main" not in str(esc):
+        print(name)' "$toml")
+eq "esc returns to main from every mode" "$trapped" ""
+
 workspaces=$(python3 -I -c 'import sys, tomllib; print(" ".join(tomllib.load(open(sys.argv[1], "rb"))["persistent-workspaces"]))' "$toml")
 eq "workspaces 1-8 stay alive" "$workspaces" "1 2 3 4 5 6 7 8"
 

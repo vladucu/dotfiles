@@ -46,12 +46,15 @@ AeroSpace binds most of these keys in `home/private_dot_config/aerospace/aerospa
 | <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Move the window that way, across monitors too |
 | <kbd>⌥</kbd><kbd>-</kbd> / <kbd>⌥</kbd><kbd>=</kbd> | Shrink or grow the window |
 | <kbd>⌥</kbd><kbd>0</kbd> | Give every window on the workspace the same size |
+| <kbd>⌥</kbd><kbd>⇧</kbd><kbd>r</kbd> | Resize mode, below |
+| <kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Join the window with its neighbour that way, in a new container |
+| <kbd>⌥</kbd><kbd>'</kbd> | Focus the previous window, or the previous workspace when there is none |
 | <kbd>⌥</kbd><kbd>f</kbd> | Fullscreen inside AeroSpace |
 | <kbd>⌥</kbd><kbd>/</kbd> | Tiles, and flip between horizontal and vertical |
 | <kbd>⌥</kbd><kbd>,</kbd> | Accordion, and flip between horizontal and vertical |
 | <kbd>⌥</kbd><kbd>s</kbd> / <kbd>⌥</kbd><kbd>w</kbd> / <kbd>⌥</kbd><kbd>e</kbd> | Vertical accordion, horizontal accordion, tiles |
 
-Windows tile by default. The layout keys above tile a floating window first, so they never seem to do nothing. Only these keys float one:
+Windows tile by default. 1Password, System Settings and Karabiner's settings float where they open. The layout keys above tile a floating window first, so they never seem to do nothing. Only these keys float one:
 
 | Key | Does |
 |---|---|
@@ -79,6 +82,18 @@ Workspaces 1 to 8 always exist. Each holds a context of two or three apps tiled 
 | <kbd>⌥</kbd><kbd>⌃</kbd><kbd>h</kbd> / <kbd>l</kbd> | Focus the monitor to the left or right |
 | <kbd>⌥</kbd><kbd>⌃</kbd><kbd>⇧</kbd><kbd>h</kbd> / <kbd>l</kbd> | Send the window to that monitor and follow it |
 
+### Resize mode
+
+<kbd>⌥</kbd><kbd>⇧</kbd><kbd>r</kbd> enters resize mode. It stays on until <kbd>enter</kbd> or <kbd>esc</kbd>, so a window resizes in 50 pt steps.
+
+| Key | Does |
+|---|---|
+| <kbd>h</kbd> / <kbd>l</kbd> | Narrower or wider |
+| <kbd>j</kbd> / <kbd>k</kbd> | Taller or shorter |
+| <kbd>-</kbd> / <kbd>=</kbd> | Shrink or grow along the container, like <kbd>⌥</kbd><kbd>-</kbd> / <kbd>⌥</kbd><kbd>=</kbd> |
+| <kbd>0</kbd> | Give every window on the workspace the same size |
+| <kbd>enter</kbd> / <kbd>esc</kbd> | Back to normal mode |
+
 ### Service mode
 
 <kbd>⌥</kbd><kbd>⇧</kbd><kbd>;</kbd> enters service mode. Each of these keys acts once and returns to normal mode.
@@ -90,7 +105,6 @@ Workspaces 1 to 8 always exist. Each holds a context of two or three apps tiled 
 | <kbd>f</kbd> | Float the window, or tile it again |
 | <kbd>p</kbd> | Put workspaces 1 to 6 back on their monitors |
 | <kbd>backspace</kbd> | Close every window but the focused one |
-| <kbd>⌥</kbd><kbd>⇧</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Join the window with its neighbour that way |
 
 AeroSpace reloads its config by itself when `chezmoi apply` changes it, and <kbd>⌥</kbd><kbd>⇧</kbd><kbd>c</kbd> reloads it by hand. A reload doesn't start JankyBorders, since `after-startup-command` runs only when AeroSpace starts: without a restart, start it with `borders &`.
 
@@ -103,6 +117,7 @@ SketchyBar is parked: AeroSpace doesn't start it and the macOS menu bar shows al
 AeroSpace and Hammerspoon take their keys before any app sees them. These keys no longer reach the terminal:
 
 - <kbd>⌥</kbd><kbd>c</kbd>: fzf's change-directory widget. Use `zi` or `cd **<tab>` instead.
+- <kbd>⌥</kbd><kbd>'</kbd> and <kbd>⌥</kbd><kbd>⇧</kbd><kbd>r</kbd>: nothing in zsh, tmux or Rex binds them; they no longer type `æ` and `‰`.
 - <kbd>⌥</kbd><kbd>k</kbd>: tmux's clear-screen binding, `M-k` in `tmux.conf`. AeroSpace already took this key before these changes.
 
 The tmux and herdr prefix <kbd>⌃</kbd><kbd>a</kbd>, Rex's <kbd>⌃</kbd><kbd>a</kbd> chords, and tmux's <kbd>⌃</kbd><kbd>1</kbd> … <kbd>9</kbd> don't overlap with these keys. Hyper+letter stays with Hammerspoon's app launchers.
