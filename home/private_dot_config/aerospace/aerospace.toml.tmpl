@@ -36,6 +36,64 @@ automatically-unhide-macos-hidden-apps = false
 
 persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8"]
 
+# Focus follows the mouse: hovering a window focuses it, within AeroSpace's
+# windows. Set it to false to turn it off.
+focus-follows-mouse.enabled = true
+
+# Experimental: native macOS tabs (Finder, Ghostty) count as one window, not
+# one per tab. AeroSpace reads it at start only, so a change needs a restart
+# of AeroSpace, not a reload. https://github.com/nikitabobko/AeroSpace/issues/68
+experimental-native-tabs = true
+
+# Workspaces hold a context, two or three apps tiled side by side, not one
+# app stretched across the DELL. The first rule whose `if` passes runs, and
+# no other: each app-id appears once. A `\` at the end of a line joins it
+# to the next, since a command must be one line.
+on-window-detected = [
+  # 1 Agents: Ghostty, Rex, and Ultimate (a Chrome app with its own bundle id).
+  { if = """test %{app-bundle-id} = com.mitchellh.ghostty \
+         || test %{app-bundle-id} = com.superlogical.rex \
+         || test %{app-bundle-id} = com.google.Chrome.app.ncfokfadnkcfpohemcdgjfgkfapeihoj""",
+    run = 'move-node-to-workspace 1' },
+
+  # 2 Code: Cursor and Zed.
+  { if = """test %{app-bundle-id} = com.todesktop.230313mzl4w4u92 \
+         || test %{app-bundle-id} = dev.zed.Zed \
+         || test %{app-bundle-id} = dev.zed.Zed-Preview""",
+    run = 'move-node-to-workspace 2' },
+
+  # 3 Web: Arc and Chrome.
+  { if = """test %{app-bundle-id} = company.thebrowser.Browser \
+         || test %{app-bundle-id} = com.google.Chrome""",
+    run = 'move-node-to-workspace 3' },
+
+  # 4 Comms, stacked in a vertical accordion.
+  { if = """test %{app-bundle-id} = ru.keepcoder.Telegram \
+         || test %{app-bundle-id} = com.hnc.Discord \
+         || test %{app-bundle-id} = com.tinyspeck.slackmacgap \
+         || test %{app-bundle-id} = net.whatsapp.WhatsApp""",
+    run = ['move-node-to-workspace 4', 'layout v_accordion'] },
+
+  # 5 Misc.
+  { if = """test %{app-bundle-id} = com.linear \
+         || test %{app-bundle-id} = ai.perplexity.mac \
+         || test %{app-bundle-id} = com.anthropic.claudefordesktop \
+         || test %{app-bundle-id} = com.todoist.mac.Todoist""",
+    run = 'move-node-to-workspace 5' },
+
+  # 6 Media.
+  { if = 'test %{app-bundle-id} = com.spotify.client', run = 'move-node-to-workspace 6' },
+
+  # 8 Trading.
+  { if = 'test %{app-bundle-id} = com.tradingview.tradingviewapp.desktop', run = 'move-node-to-workspace 8' },
+
+  # Float where they open: 1Password and settings windows.
+  { if = """test %{app-bundle-id} = com.1password.1password \
+         || test %{app-bundle-id} = com.apple.systempreferences \
+         || test %{app-bundle-id} = org.pqrs.Karabiner-Elements.Settings""",
+    run = 'layout floating' },
+]
+
 [exec.env-vars]
 PATH = '${HOME}/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
 
@@ -153,91 +211,3 @@ equal = 'resize smart +50'
 0 = 'balance-sizes'
 enter = 'mode main'
 esc = 'mode main'
-
-# Workspaces hold a context, two or three apps tiled side by side, not one
-# app stretched across the DELL.
-[[on-window-detected]]
-if.app-id = 'com.mitchellh.ghostty'
-run = 'move-node-to-workspace 1'
-
-[[on-window-detected]]
-if.app-id = 'com.superlogical.rex'
-run = 'move-node-to-workspace 1'
-
-# Ultimate, installed as a Chrome app with its own bundle id.
-[[on-window-detected]]
-if.app-id = 'com.google.Chrome.app.ncfokfadnkcfpohemcdgjfgkfapeihoj'
-run = 'move-node-to-workspace 1'
-
-[[on-window-detected]]
-if.app-id = 'com.todesktop.230313mzl4w4u92'
-run = 'move-node-to-workspace 2'
-
-[[on-window-detected]]
-if.app-id = 'dev.zed.Zed'
-run = 'move-node-to-workspace 2'
-
-[[on-window-detected]]
-if.app-id = 'dev.zed.Zed-Preview'
-run = 'move-node-to-workspace 2'
-
-[[on-window-detected]]
-if.app-id = 'company.thebrowser.Browser'
-run = 'move-node-to-workspace 3'
-
-[[on-window-detected]]
-if.app-id = 'com.google.Chrome'
-run = 'move-node-to-workspace 3'
-
-[[on-window-detected]]
-if.app-id = 'ru.keepcoder.Telegram'
-run = ['move-node-to-workspace 4', 'layout v_accordion']
-
-[[on-window-detected]]
-if.app-id = 'com.hnc.Discord'
-run = ['move-node-to-workspace 4', 'layout v_accordion']
-
-[[on-window-detected]]
-if.app-id = 'com.tinyspeck.slackmacgap'
-run = ['move-node-to-workspace 4', 'layout v_accordion']
-
-[[on-window-detected]]
-if.app-id = 'net.whatsapp.WhatsApp'
-run = ['move-node-to-workspace 4', 'layout v_accordion']
-
-[[on-window-detected]]
-if.app-id = 'com.linear'
-run = 'move-node-to-workspace 5'
-
-[[on-window-detected]]
-if.app-id = 'ai.perplexity.mac'
-run = 'move-node-to-workspace 5'
-
-[[on-window-detected]]
-if.app-id = 'com.anthropic.claudefordesktop'
-run = 'move-node-to-workspace 5'
-
-[[on-window-detected]]
-if.app-id = 'com.todoist.mac.Todoist'
-run = 'move-node-to-workspace 5'
-
-[[on-window-detected]]
-if.app-id = 'com.spotify.client'
-run = 'move-node-to-workspace 6'
-
-[[on-window-detected]]
-if.app-id = 'com.tradingview.tradingviewapp.desktop'
-run = 'move-node-to-workspace 8'
-
-[[on-window-detected]]
-if.app-id = 'com.1password.1password'
-run = 'layout floating'
-
-# Settings windows float where they open.
-[[on-window-detected]]
-if.app-id = 'com.apple.systempreferences'
-run = 'layout floating'
-
-[[on-window-detected]]
-if.app-id = 'org.pqrs.Karabiner-Elements.Settings'
-run = 'layout floating'

@@ -54,6 +54,10 @@ AeroSpace binds most of these keys in `home/private_dot_config/aerospace/aerospa
 | <kbd>⌥</kbd><kbd>,</kbd> | Accordion, and flip between horizontal and vertical |
 | <kbd>⌥</kbd><kbd>s</kbd> / <kbd>⌥</kbd><kbd>w</kbd> / <kbd>⌥</kbd><kbd>e</kbd> | Vertical accordion, horizontal accordion, tiles |
 
+Focus follows the mouse: hovering a window focuses it. To turn it off, set `focus-follows-mouse.enabled = false` in the AeroSpace config and apply; the auto-reload picks it up.
+
+Native macOS tabs (Finder, Ghostty) count as one window, not one per tab, through `experimental-native-tabs` ([issue #68](https://github.com/nikitabobko/AeroSpace/issues/68)). It is experimental, and AeroSpace reads it only when it starts: after a change, quit and reopen AeroSpace, since a reload only warns. To turn it off, set it to `false` and restart AeroSpace.
+
 Windows tile by default. 1Password, System Settings and Karabiner's settings float where they open. The layout keys above tile a floating window first, so they never seem to do nothing. Only these keys float one:
 
 | Key | Does |
@@ -65,7 +69,7 @@ Windows tile by default. 1Password, System Settings and Karabiner's settings flo
 
 ### Workspaces
 
-Workspaces 1 to 8 always exist. Each holds a context of two or three apps tiled side by side: 1 Agents (Rex and Ultimate), 2 Code (Zed, with Rex beside it when needed), 3 Web. The DELL keeps 200 pt free at each side, so a lone window stays near the middle. With an external monitor connected, 1, 2 and 3 start on it, and 4 Comms, 5 Misc and 6 Media start on the built-in display. `aerospace-place-workspaces` puts them there when AeroSpace starts and when a monitor comes or goes. The pin is soft, so any workspace can be summoned to any monitor. With the laptop alone, all eight are on the built-in display.
+Workspaces 1 to 8 always exist. The `on-window-detected` list in the config sends each app to its workspace, one rule per workspace. Each holds a context of two or three apps tiled side by side: 1 Agents (Rex and Ultimate), 2 Code (Zed, with Rex beside it when needed), 3 Web. The DELL keeps 200 pt free at each side, so a lone window stays near the middle. With an external monitor connected, 1, 2 and 3 start on it, and 4 Comms, 5 Misc and 6 Media start on the built-in display. `aerospace-place-workspaces` puts them there when AeroSpace starts and when a monitor comes or goes. The pin is soft, so any workspace can be summoned to any monitor. With the laptop alone, all eight are on the built-in display.
 
 | Key | Does |
 |---|---|
