@@ -54,7 +54,7 @@ AeroSpace binds most of these keys in `home/private_dot_config/aerospace/aerospa
 | <kbd>⌥</kbd><kbd>,</kbd> | Accordion, and flip between horizontal and vertical |
 | <kbd>⌥</kbd><kbd>s</kbd> / <kbd>⌥</kbd><kbd>w</kbd> / <kbd>⌥</kbd><kbd>e</kbd> | Vertical accordion, horizontal accordion, tiles |
 
-Focus follows the mouse: hovering a window focuses it. To turn it off, set `focus-follows-mouse.enabled = false` in the AeroSpace config and apply; the auto-reload picks it up.
+Focus doesn't follow the mouse: `focus-follows-mouse.enabled` is `false`, since it misbehaved on the laptop alone. Set it to `true` in the AeroSpace config and apply to try it again; the auto-reload picks it up.
 
 Native macOS tabs (Finder, Ghostty) count as one window, not one per tab, through `experimental-native-tabs` ([issue #68](https://github.com/nikitabobko/AeroSpace/issues/68)). It is experimental, and AeroSpace reads it only when it starts: after a change, quit and reopen AeroSpace, since a reload only warns. To turn it off, set it to `false` and restart AeroSpace.
 
