@@ -39,7 +39,11 @@ esac
 EOF
   chmod +x "$render_dir/op"
 
+  # encryption names the encrypted targets as chezmoi would write them; the
+  # render excludes them, so gpg never runs.
   cat >"$render_dir/chezmoi.toml" <<EOF
+encryption = "gpg"
+
 [data]
 name = "Verify"
 email = "verify@example.com"

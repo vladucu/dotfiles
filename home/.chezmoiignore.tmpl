@@ -4,3 +4,11 @@
 
 # Finder litter inside managed trees; exact externals must not delete it
 **/.DS_Store
+
+{{ if not .smile }}
+# Smile-only files, on Smile machines alone
+.config/git/smile-io.gitconfig
+.config/tmuxinator/smile.yml
+.local/bin/start-smile
+.local/bin/stop-smile
+{{ end }}

@@ -53,5 +53,8 @@
 	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential
 
+{{- if .smile }}
+
 [includeIf "gitdir:~/code/github.com/smile-io/"]
 	path = ~/.config/git/smile-io.gitconfig
+{{- end }}

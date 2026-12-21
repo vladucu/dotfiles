@@ -19,7 +19,7 @@ checks=(
   'print -r -- ${${(z)$(bindkey "^R")}[2]}'
   'print -r -- ${+aliases[gs]}'
   'print -r -- ${+aliases[gh]}'
-  'print -r -- ${+aliases[sc]}'
+  'print -r -- ${+aliases[md]}'
   'print -r -- ${fpath[(Ie)$HOME/.bun]}'
   'print -r -- ${path[(Ie)$HOME/.docker/bin]}'
 )
@@ -35,7 +35,7 @@ eq "^J searches history by substring" "${got[6]:-}" history-substring-search-dow
 eq "^R opens fzf history" "${got[7]:-}" fzf-history-widget-in-tmux-popup
 eq "zimfw/git aliases load (gs)" "${got[8]:-}" 1
 eq "gh runs GitHub CLI, not zimfw's git help alias (5182542)" "${got[9]:-}" 0
-eq "the Smile alias sc loads, last in config.zsh" "${got[10]:-}" 1
+eq "config.zsh loads to its last alias (md)" "${got[10]:-}" 1
 eq "bun's completions are on fpath (22b4533)" "$(( ${got[11]:-0} > 0 ))" 1
 eq "Docker's bin is on PATH (22b4533)" "$(( ${got[12]:-0} > 0 ))" 1
 
