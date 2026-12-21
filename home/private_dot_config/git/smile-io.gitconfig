@@ -1,0 +1,3 @@
+# Ultimate's bash tool adds an Ultimate-Conversation trailer via this hook; smile-io forbids agent attribution.
+[hook "ultimate-prepare-commit-msg"]
+	enabled = false
