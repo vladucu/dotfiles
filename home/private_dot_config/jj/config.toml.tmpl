@@ -62,7 +62,7 @@ sync = ["util", "exec", "--", "sh", "-c", "jj git fetch && jj retrunk"]
 
 [revsets]
 # Default log: current change, nearby immutable heads, trunk; hide bot noise.
-log = "(present(@) | ancestors(immutable_heads().., 2) | present(trunk())) & ~author(substring:'smile-ci-service@users.noreply.github.com') & ~author(substring:'[bot]@users.noreply.github.com')"
+log = "(present(@) | ancestors(immutable_heads().., 2) | present(trunk())){{ if .smile }} & ~author(substring:'smile-ci-service@users.noreply.github.com'){{ end }} & ~author(substring:'[bot]@users.noreply.github.com')"
 # Prefer short IDs for revisions between main and @.
 short-prefixes = "(main..@)::"
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # In smile-io repos git turns off Ultimate's commit-trailer hook, since
-# smile-io forbids agent attribution. Only Smile machines (smile=true) get it.
+# those repos take no agent attribution. Only Smile machines (smile=true) get it.
 . "$(dirname "$0")/lib.bash"
 . "$repo/scripts/render.bash"
 render_dir=$DOTFILES_RENDER

@@ -1,6 +1,6 @@
 #!/bin/bash
 # .zshenv points aws-vault at the login keychain in every shell, so a lookup
-# never misses and falls into smile-cli's recursive credential_process.
+# never misses and falls into a work CLI's recursive credential_process.
 . "$(dirname "$0")/lib.bash"
 
 home=$(home_from .zshenv .zprofile .local/bin/ai-aligned-zsh)

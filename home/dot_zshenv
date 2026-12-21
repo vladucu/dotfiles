@@ -49,9 +49,9 @@ export NPM_CONFIG_UPDATE_NOTIFIER=false # https://docs.npmjs.com/cli/v11/using-n
 export PNPM_CONFIG_UPDATE_NOTIFIER=false # https://pnpm.io/settings/other#updatenotifier
 
 # aws-vault looks in a keychain named `aws-vault` by default; Vlad's keys are in
-# the login keychain. On a miss it falls back to the `credential_process =
-# aws-vault exec ... smile-security` line smile-cli writes to ~/.smile/aws/config,
-# which calls aws-vault on the same profile and recurses into a fork bomb.
+# the login keychain. On a miss it falls back to a work CLI's AWS profile, whose
+# `credential_process` calls aws-vault on that same profile and recurses into a
+# fork bomb.
 # aws-vault has no config-file setting for this, only --keychain or this var.
 # https://github.com/99designs/aws-vault/blob/master/USAGE.md#environment-variables
 export AWS_VAULT_KEYCHAIN_NAME=login
