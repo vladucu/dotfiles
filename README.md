@@ -15,6 +15,7 @@ Vlad's macOS setup, managed with [chezmoi](https://chezmoi.io). It supports Appl
 - **Nix:** installed only for [devenv](https://devenv.sh), which some projects use for their dev shells. Nothing else in this repo uses nix.
 - **Secrets:** 1Password holds every secret. chezmoi reads the SSH key, npm token, and GitHub token from 1Password with `onepasswordRead`. Shell variables such as `GITHUB_TOKEN` come from the macOS Keychain, because a Keychain read takes about 25 ms and an `op read` takes about 3 s. Run `sync-secrets` to copy them from 1Password into the Keychain.
 - **Theme:** one `theme` value, Catppuccin Mocha by default, sets the colors of Ghostty, delta, bat, fzf, SketchyBar, and JankyBorders.
+- **Agent-history backup:** a LaunchAgent runs `~/.ultimate/backup-sync/sync.sh` at 03:30. It syncs the Claude Code, Pi and Codex sessions and each Ultimate project's `backups/` to S3, and on Sundays uploads snapshots of Ultimate's databases. It authenticates as the `agent-history-sync` profile in `~/.aws/config`, through aws-vault. The bucket name lives only in `~/.ultimate/backup-sync/bucket`, outside this public repo.
 - **macOS defaults:** keyboard, Finder, and Dock preferences, and the computer name.
 
 ## Install on a new Mac
@@ -40,7 +41,8 @@ The gpg-encrypted `encrypted_*` files fail on the first apply, because the new M
 4. Run `sync-secrets` to copy the shell secrets into the Keychain.
 5. Sign in to the App Store, then run `mise bootstrap packages apply` to install the App Store apps. `mise bootstrap packages status` lists anything still missing.
 6. In **System Settings > Keyboard > Keyboard Shortcuts**, move Spotlight from Command-Space to Option-Space.
-7. Open AeroSpace, Hammerspoon, and Karabiner-Elements once each, and grant the permissions they ask for. Grant Accessibility to `borders` too when it asks. The first <kbd>⌥</kbd><kbd>`</kbd> asks to let Hammerspoon control Rex.
+7. For the agent-history backup, run `aws-vault add vlad-personal` with the personal AWS access key. Write the bucket name as one line to `~/.ultimate/backup-sync/bucket`, then run `~/.ultimate/backup-sync/setup-bucket.sh`, which creates the bucket or reconfigures it. Until the file exists, the nightly run fails into `~/.ultimate/backup-sync/launchd.err`.
+8. Open AeroSpace, Hammerspoon, and Karabiner-Elements once each, and grant the permissions they ask for. Grant Accessibility to `borders` too when it asks. The first <kbd>⌥</kbd><kbd>`</kbd> asks to let Hammerspoon control Rex.
 
 [docs/bootstrap-rehearsal.md](./docs/bootstrap-rehearsal.md) runs this install in a fresh macOS VM.
 

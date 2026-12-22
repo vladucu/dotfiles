@@ -1,0 +1,19 @@
+#!/bin/bash
+# Load the nightly agent-history backup into launchd, again whenever its plist
+# changes. Until ~/.ultimate/backup-sync/bucket exists, each run fails into
+# ~/.ultimate/backup-sync/launchd.err.
+# plist hash: {{ includeTemplate "private_Library/LaunchAgents/com.vladucu.ultimate-backup-sync.plist.tmpl" . | sha256sum }}
+set -eufo pipefail
+
+{{ template "utils" }}
+
+title "[81 - launchd - ultimate backup sync]"
+
+domain="gui/$(id -u)"
+label=com.vladucu.ultimate-backup-sync
+
+# Not loaded yet, on the first apply: bootout fails, which is fine.
+launchctl bootout "$domain/$label" 2>/dev/null || true
+launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist"
+
+success "$label loaded"

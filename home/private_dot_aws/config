@@ -1,0 +1,7 @@
+[profile smile-security]
+
+[profile vlad-personal]
+
+[profile agent-history-sync]
+region = eu-central-1
+credential_process = /opt/homebrew/bin/aws-vault --keychain=login export --format=json --no-session vlad-personal
