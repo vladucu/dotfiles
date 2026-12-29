@@ -1,6 +1,7 @@
 #!/bin/bash
 # The nightly backup uploads a readable snapshot of each Pi Roam session, and
-# nothing else from Pi Roam's folder, which also holds sign-ins and keys.
+# from Pi Roam's server store only the project memories and session names: that
+# folder also holds sign-ins and keys.
 . "$(dirname "$0")/lib.bash"
 
 for tool in zstd jq; do
@@ -35,9 +36,37 @@ home=$(home_from .ultimate/backup-sync/sync.sh)
 pi="$home/Library/Application Support/Pi/pis/default"
 mkdir -p "$pi"/{server,ssh,rolandkakonyi.browser/profile} "$pi"/workers/{live,idle,no-store}
 for f in ssh/id_ed25519 rolandkakonyi.browser/profile/Cookies port.json; do echo secret >"$pi/$f"; done
-for db in server/store server/search workers/live/store workers/idle/store; do
+for db in server/search workers/live/store workers/idle/store; do
   sqlite3 "$pi/$db.sqlite" "pragma journal_mode=wal; create table entries (record text); insert into entries values ('$db')" >/dev/null
 done
+# The server store, with the columns of Pi Roam's tables that matter here: a
+# project and a session in it, a session outside any project, and next to them
+# what must stay on this machine. FAKE marks that.
+server=$pi/server/store.sqlite
+server_store() {
+  rm -f "$server"*
+  sqlite3 "$server" >/dev/null <<'SQL'
+pragma journal_mode=wal;
+create table "pi.things.store:pi.things.workspaces" ("workspace" text primary key, "kind" text not null, "name" text not null, "madeBy" text not null, "parent" text not null, "summary" text not null) strict, without rowid;
+insert into "pi.things.store:pi.things.workspaces" values
+  ('root', 'pi.things.pi', 'Pi', 'FAKE', '', 'FAKE'),
+  ('p1', 'pi.coding.project', 'dotfiles', 'FAKE', 'root', 'FAKE'),
+  ('live', 'pi.sessions.session', 'Fix the "prompt"', 'FAKE', 'p1', 'FAKE'),
+  ('idle', 'pi.sessions.session', 'Loose', 'FAKE', 'root', 'FAKE');
+create table "pi.sessions.store:pi.sessions.agents" ("agentThing" text primary key, "session" text not null, "model" text not null, "location" text not null) strict, without rowid;
+insert into "pi.sessions.store:pi.sessions.agents" values ('a1', 'live', 'FAKE', 'FAKE'), ('a2', 'idle', 'FAKE', 'FAKE');
+create table "ultimate.agent.store:ultimate.agent.standings" ("standing" text primary key, "project" text not null, "session" text not null) strict, without rowid;
+insert into "ultimate.agent.store:ultimate.agent.standings" values ('s1', 'p1', 'FAKE');
+create table "ultimate.agent.store:ultimate.agent.memories" ("standing" text not null, "slug" text not null, "kind" text not null, "line" text not null, "body" text not null, "source" text not null, "updated" integer not null, primary key ("standing", "slug")) strict, without rowid;
+insert into "ultimate.agent.store:ultimate.agent.memories" values ('s1', 'use-git', 'fact', 'Use git', 'Not jj.' || char(10) || 'Ever.', 'FAKE', 1767323045000);
+create table "pi.sign-in.sign-ins:pi.sign-in.sign-ins" ("signIn" text primary key, "hash" text not null) strict, without rowid;
+insert into "pi.sign-in.sign-ins:pi.sign-in.sign-ins" values ('FAKE', 'FAKE');
+create table "pi.secrets.encrypted-value-store:pi.secrets.encrypted-values" ("token" text primary key, "ciphertext" text not null) strict, without rowid;
+insert into "pi.secrets.encrypted-value-store:pi.secrets.encrypted-values" values ('FAKE', 'FAKE');
+SQL
+}
+server_store
+
 # The live store is open while the backup runs, its newest row only in the WAL.
 exec 3> >(sqlite3 "$pi/workers/live/store.sqlite" >"$tmp/live")
 echo "pragma wal_autocheckpoint=0; insert into entries values ('in the wal'); select 'written';" >&3
@@ -56,6 +85,8 @@ eq "exits 0" "$?" 0
 exec 3>&-
 eq "uploads the sessions and the other sources, nothing else" "$(uploads "$home" | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}/DAY/')" "claude-code/a
 codex/c
+pi-roam/memories.json
+pi-roam/session-names.json
 pi-roam/sessions/idle.sqlite.zst
 pi-roam/sessions/live.sqlite.zst
 pi/b
@@ -75,12 +106,48 @@ workers/idle/store"
 eq "a snapshot is dated by its store's last write, so sync skips it unchanged" \
   "$(stat -f %Sm -t %Y%m%d%H%M "$home/s3/pi-roam/sessions/idle.sqlite.zst")" 202601020304
 
+eq "the memories, with their project" "$(jq -c '.[]' "$home/s3/pi-roam/memories.json")" \
+  '{"project":"dotfiles","slug":"use-git","kind":"fact","line":"Use git","body":"Not jj.\nEver.","updated":"2026-01-02T03:04:05Z"}'
+eq "each session's name and project" "$(jq -c '.[]' "$home/s3/pi-roam/session-names.json")" \
+  '{"session":"idle","name":"Loose","project":"(no project)"}
+{"session":"live","name":"Fix the \"prompt\"","project":"dotfiles"}'
+# The session snapshots are compressed, so look inside those too.
+fakes() { find "$1/s3" -type f -exec sh -c 'PATH=/opt/homebrew/bin:$PATH; case $1 in *.zst) zstd -qdc "$1" ;; *) cat "$1" ;; esac' _ {} \; | grep -ac FAKE; }
+eq "no sign-in, secret or other field of the server store is uploaded" "$(fakes "$home")" 0
+
+# changed WHAT SQL UPLOADED LOGGED: after SQL, the run fails and says LOGGED, the
+# session snapshots still go up, and of the exports only UPLOADED replace theirs.
+changed() {
+  server_store
+  [[ -z $2 ]] || sqlite3 "$server" "$2" || bad "$1: the test's SQL failed"
+  rm -rf "$home/s3" "$home/.ultimate/backup-sync/sync.log"
+  mkdir -p "$home/s3/pi-roam"
+  echo old | tee "$home/s3/pi-roam/memories.json" >"$home/s3/pi-roam/session-names.json"
+  [[ -n $2 ]] || rm -f "$server"*
+  backup "$home"
+  eq "$1: exits 1" "$?" 1
+  eq "$1: replaces only what is good" "$(cd "$home/s3/pi-roam" && grep -Lx old ./*.json | tr '\n' ' ')" "$3"
+  eq "$1: the sessions are still uploaded" "$(uploads "$home" | grep -c pi-roam/sessions/)" 2
+  eq "$1: the log says so" "$(grep '^FAIL' "$home/.ultimate/backup-sync/sync.log")" "$4"
+}
+unusable='nothing usable, not uploaded'
+memories='"ultimate.agent.store:ultimate.agent.memories"'
+changed "no memories" "delete from $memories" "./session-names.json " "FAIL export pi-roam/memories: $unusable"
+changed "a renamed column" "alter table $memories rename column line to summary" "./session-names.json " "FAIL export pi-roam/memories: $unusable"
+changed "a renamed table" 'alter table "pi.sessions.store:pi.sessions.agents" rename to agents' "./memories.json " "FAIL export pi-roam/session-names: $unusable"
+changed "names moved elsewhere" "update \"pi.things.store:pi.things.workspaces\" set name = '' where kind = 'pi.sessions.session'" "./memories.json " "FAIL export pi-roam/session-names: $unusable"
+changed "one session without its workspace" "insert into \"pi.sessions.store:pi.sessions.agents\" values ('a3', 'lost', '', '')" "./memories.json ./session-names.json " \
+  "FAIL export pi-roam/session-names: some rows lack a field"
+changed "no server store" "" "" "FAIL export pi-roam/memories: $unusable
+FAIL export pi-roam/session-names: $unusable"
+server_store
+
 # One broken store fails the run and stops no other.
 echo "not a database, but long enough to be read as one" >"$pi/workers/idle/store.sqlite"
 rm -rf "$home/s3"
 backup "$home"
 eq "a broken store: exits 1" "$?" 1
-eq "a broken store: the others are still uploaded" "$(uploads "$home" | grep pi-roam)" "pi-roam/sessions/live.sqlite.zst"
+eq "a broken store: the others are still uploaded" "$(uploads "$home" | grep pi-roam/sessions/)" "pi-roam/sessions/live.sqlite.zst"
 grep -q "FAIL snapshot pi-roam/idle" "$home/.ultimate/backup-sync/sync.log" && ok "a broken store: the log names it" || bad "a broken store: not in the log"
 
 # A Mac without Pi Roam.
