@@ -4,13 +4,35 @@
 # interactive shells and zsh scripts keep plain zsh. It detects Claude Code
 # (CLAUDECODE), Codex (CODEX_*) and Pi (PI_CODING_AGENT) itself. Force it on for
 # what it misses: AI_AGENT (Pi, OpenCode), PI_SESSION_ID (Pi's bash tool) and
-# ULTIMATE_PROJECT (every process Ultimate starts).
+# ULTIMATE_PROJECT (every process the old Ultimate app starts).
 # https://github.com/ai-ecoverse/ai-aligned-zsh (vendored at 2e4f1c4, Apache-2.0)
 #
 # An interactive shell is a person's: drop the Ultimate marker so the shells it
 # starts are not taken for agent shells. An agent started from it sets its own.
 [[ -o interactive ]] && unset ULTIMATE_PROJECT
-(( ${+AI_AGENT} + ${+PI_SESSION_ID} + ${+ULTIMATE_PROJECT} )) && [[ -z $AI_ALIGNED_ZSH ]] && AI_ALIGNED_ZSH=on
+# Pi Roam marks its agents' commands with no variable (PI_ROAM is a leftover of
+# `ultimate`'s installer, and gone once Pi starts at login), so look for the
+# session worker that runs them among this shell's parents. Its terminals hang
+# off another process. Anything in a terminal is a person's, and is told apart
+# first, without a fork; `ps` runs only for a `zsh -c` without one, 4 ms a parent.
+_in_pi_roam_agent() {
+  emulate -L zsh
+  [[ -o interactive || ( -z $ZSH_EXECUTION_STRING && -n $ZSH_SCRIPT ) ]] && return 1
+  { : </dev/tty } 2>/dev/null && return 1
+  local pid=$PPID parent
+  while (( pid > 1 )); do
+    parent=$(ps -o ppid=,command= -p $pid 2>/dev/null) || return 1
+    [[ $parent == */pi-roam/dist/worker.js ]] && return 0
+    pid=${${=parent}[1]}
+  done
+  return 1
+}
+if [[ -z $AI_ALIGNED_ZSH ]]; then
+  if (( ${+AI_AGENT} + ${+PI_SESSION_ID} + ${+ULTIMATE_PROJECT} )) || _in_pi_roam_agent; then
+    AI_ALIGNED_ZSH=on
+  fi
+fi
+unfunction _in_pi_roam_agent
 # >>> ai-aligned-zsh >>>
 [[ -r $HOME/.local/bin/ai-aligned-zsh ]] && source $HOME/.local/bin/ai-aligned-zsh
 # <<< ai-aligned-zsh <<<
