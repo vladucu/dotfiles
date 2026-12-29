@@ -1,5 +1,5 @@
 #!/bin/bash
-# Daily: sync Claude Code, Pi and Codex sessions and every Ultimate project's backups/ to S3. Weekly (Sunday, or FORCE_SNAPSHOT=1): consistent snapshots of live databases.
+# Daily: sync Claude Code, Pi and Codex sessions and every Ultimate project's backups/ to S3, and a consistent snapshot of each Pi Roam session. Weekly (Sunday, or FORCE_SNAPSHOT=1): consistent snapshots of the old Ultimate app's live databases.
 set -euo pipefail
 export PATH=/opt/homebrew/bin:/usr/bin:/bin
 export AWS_PROFILE=${AWS_PROFILE:-agent-history-sync}
@@ -40,6 +40,26 @@ for src in claude-code:.claude/projects pi:.pi/agent/sessions codex:.codex/sessi
   [ -d "$dir" ] || continue
   aws s3 sync "$dir" "s3://$BUCKET/${src%%:*}" --only-show-errors --no-progress || { echo "FAIL sync ${src%%:*}"; fail=1; }
 done
+
+# Pi Roam keeps one live database per session, workers/<session id>/store.sqlite.
+# Only those are read. The rest of its folder stays out, as it holds sign-ins,
+# keys and a browser profile. So session names and project memories, which are in
+# server/store.sqlite beside the sign-ins, are not backed up.
+# Each snapshot takes its store's last write as its own time, so `aws s3 sync`
+# skips a session that hasn't changed since its last upload.
+mkdir "$TMP/pi-roam"
+for db in "$HOME/Library/Application Support/Pi/pis/default/workers"/*/store.sqlite; do
+  [ -f "$db" ] || continue
+  id=$(basename "$(dirname "$db")")
+  out="$TMP/$id.sqlite"
+  changed=$db
+  [ -s "$db-wal" ] && [ "$db-wal" -nt "$db" ] && changed=$db-wal
+  if ! { touch -r "$changed" "$TMP/changed" && sqlite3 "$db" ".timeout 30000" ".backup '$out'" \
+    && zstd -q -T0 -10 --rm "$out" -o "$TMP/pi-roam/$id.sqlite.zst" && touch -r "$TMP/changed" "$TMP/pi-roam/$id.sqlite.zst"; }; then
+    echo "FAIL snapshot pi-roam/$id"; fail=1; rm -f "$out" "$TMP/pi-roam/$id.sqlite.zst"
+  fi
+done
+aws s3 sync "$TMP/pi-roam" "s3://$BUCKET/pi-roam/sessions" --only-show-errors --no-progress || { echo "FAIL sync pi-roam"; fail=1; }
 
 echo "== $(date -u +%FT%TZ) done fail=$fail"
 exit $fail
