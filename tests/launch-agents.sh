@@ -33,9 +33,6 @@ launchctl bootstrap gui/$(id -u) /h/Library/LaunchAgents/$label.plist"
 }
 
 h=$DOTFILES_RENDER/home
-agent io.vstack.upstream-watch load-upstream-watch "$h/code/github.com/vladucu/vstack/scripts/upstream-watch" 9:0
-eq "io.vstack.upstream-watch plist: not at load" \
-  "$(plutil -extract RunAtLoad raw -o - "$out/Library/LaunchAgents/io.vstack.upstream-watch.plist")" false
 agent com.vladucu.ultimate-backup-sync load-ultimate-backup-sync "/bin/bash $h/.ultimate/backup-sync/sync.sh" 3:30
 
 # Without its bucket file, each backup script stops before touching AWS, and says why.
